@@ -5,6 +5,15 @@
   --color-bg: #ffffff;
   --color-primary: #0b6bcb;
 
+  --color-navbar-bg: #102a43;
+  --color-navbar-text: #f0f4f8;
+
+  --color-status-up: #3ebd93;
+  --color-status-down: #ef4e4e;
+  --color-status-checking: #9fb3c8;
+
+  --navbar-height: 3.5rem;
+
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color: var(--color-text);
@@ -25,18 +34,18 @@ body,
   margin: 0;
 }
 
-.home {
-  display: grid;
-  place-content: center;
+/* Navbar on top, page content fills the rest of the screen */
+.app-layout {
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  text-align: center;
 }
 
-.home h1 {
-  margin: 0;
-  color: var(--color-primary);
+.page {
+  flex: 1;
+  min-height: 0; /* lets the flex child shrink so the map never overflows the screen */
 }
 
-.home p {
-  color: var(--color-muted);
+.page--full {
+  position: relative;
 }
