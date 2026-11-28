@@ -1,9 +1,24 @@
+# Settings shared by every profile.
+# Profile-specific settings live in application-dev.yml and application-prod.yml.
 spring:
   application:
     name: spectrumsim-backend
+  profiles:
+    # Used when SPRING_PROFILES_ACTIVE is not set
+    default: dev
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     # The schema is managed only by Flyway; Hibernate just checks that entities match it
     hibernate:
       ddl-auto: validate
     # Do not keep the DB session open during view rendering (avoids hidden lazy-loading queries)
     open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8080}

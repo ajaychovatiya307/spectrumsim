@@ -1,0 +1,13 @@
+# Production profile.
+# No defaults on purpose: if DATABASE_URL, DB_USERNAME or DB_PASSWORD is missing,
+# the app fails at startup instead of silently connecting somewhere wrong.
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+logging:
+  level:
+    root: INFO
+    com.spectrumsim: INFO

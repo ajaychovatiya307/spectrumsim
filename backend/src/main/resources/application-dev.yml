@@ -1,0 +1,12 @@
+# Local development profile.
+# Defaults match docker-compose.yml, so `docker compose up -d` + running the app works without a .env.
+# These are throwaway local credentials, not secrets.
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/spectrumsim}
+    username: ${DB_USERNAME:spectrumsim}
+    password: ${DB_PASSWORD:spectrumsim}
+
+logging:
+  level:
+    com.spectrumsim: DEBUG
