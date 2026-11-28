@@ -24,3 +24,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Full-screen Leaflet map centered on Trivandrum with a top navbar.
 - API status indicator in the navbar (polls `/api/v1/health` every 30 s).
 - `users` table migration (unique lowercase email, role check, created_at default).
+- `User` entity, `Role` enum (USER, ADMIN) and `UserRepository`.
