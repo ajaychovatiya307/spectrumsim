@@ -1,0 +1,42 @@
+/* Global base styles. Feature-specific styles live next to their components. */
+:root {
+  --color-text: #1f2933;
+  --color-muted: #616e7c;
+  --color-bg: #ffffff;
+  --color-primary: #0b6bcb;
+
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.home {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  text-align: center;
+}
+
+.home h1 {
+  margin: 0;
+  color: var(--color-primary);
+}
+
+.home p {
+  color: var(--color-muted);
+}
