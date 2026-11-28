@@ -7,6 +7,12 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+management:
+  endpoint:
+    health:
+      # Never expose internal details (DB host, disk) publicly
+      show-details: never
+
 logging:
   level:
     root: INFO

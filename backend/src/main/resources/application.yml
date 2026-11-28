@@ -23,6 +23,30 @@ spring:
 server:
   port: ${PORT:8080}
 
+app:
+  # Filled in from pom.xml at build time (Spring Boot resource filtering)
+  version: '@project.version@'
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Only what we need; everything else stays hidden
+        include: health, info, metrics
+  endpoint:
+    health:
+      # Liveness/readiness groups for container platforms (/actuator/health/liveness, /readiness)
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    version: ${app.version}
+
 logging:
   pattern:
     # Adds "[<correlationId>] " to every log line (set by CorrelationIdFilter; empty outside a request)

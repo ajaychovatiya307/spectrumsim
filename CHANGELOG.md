@@ -16,3 +16,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Flyway baseline migration `V1__init.sql` with an integration test.
 - Global exception handler returning a standard error JSON (timestamp, status, error, message, path).
 - `X-Correlation-Id` request filter; the ID is added to every log line.
+- `GET /api/v1/health` endpoint; Actuator health (with liveness/readiness probes), info and metrics.

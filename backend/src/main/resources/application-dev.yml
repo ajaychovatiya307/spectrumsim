@@ -7,6 +7,12 @@ spring:
     username: ${DB_USERNAME:spectrumsim}
     password: ${DB_PASSWORD:spectrumsim}
 
+management:
+  endpoint:
+    health:
+      # Show database/disk details locally to help debugging
+      show-details: always
+
 logging:
   level:
     com.spectrumsim: DEBUG
