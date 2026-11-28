@@ -7,6 +7,11 @@ spring:
     username: ${DB_USERNAME:spectrumsim}
     password: ${DB_PASSWORD:spectrumsim}
 
+app:
+  cors:
+    # Vite dev server
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
 management:
   endpoint:
     health:

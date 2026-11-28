@@ -1,11 +1,15 @@
 # Production profile.
-# No defaults on purpose: if DATABASE_URL, DB_USERNAME or DB_PASSWORD is missing,
-# the app fails at startup instead of silently connecting somewhere wrong.
+# No defaults on purpose: if DATABASE_URL, DB_USERNAME, DB_PASSWORD or CORS_ALLOWED_ORIGINS
+# is missing, the app fails at startup instead of silently running with a wrong setup.
 spring:
   datasource:
     url: ${DATABASE_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
 
 management:
   endpoint:
