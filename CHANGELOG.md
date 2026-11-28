@@ -17,3 +17,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Global exception handler returning a standard error JSON (timestamp, status, error, message, path).
 - `X-Correlation-Id` request filter; the ID is added to every log line.
 - `GET /api/v1/health` endpoint; Actuator health (with liveness/readiness probes), info and metrics.
+- Swagger UI at `/swagger-ui.html` with API title, description and version.

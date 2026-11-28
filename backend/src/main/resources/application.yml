@@ -47,6 +47,15 @@ info:
     name: ${spring.application.name}
     version: ${app.version}
 
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    # Sort endpoints alphabetically and by HTTP method for easier reading
+    operations-sorter: method
+    tags-sorter: alpha
+
 logging:
   pattern:
     # Adds "[<correlationId>] " to every log line (set by CorrelationIdFilter; empty outside a request)
