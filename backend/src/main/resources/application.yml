@@ -22,3 +22,8 @@ spring:
 
 server:
   port: ${PORT:8080}
+
+logging:
+  pattern:
+    # Adds "[<correlationId>] " to every log line (set by CorrelationIdFilter; empty outside a request)
+    correlation: '[%X{correlationId:-}] '
