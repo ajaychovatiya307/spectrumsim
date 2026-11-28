@@ -1,0 +1,29 @@
+# Local development services.
+# Usage: cp .env.example .env   (optional - the defaults below work out of the box)
+#        docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: spectrumsim-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-spectrumsim}
+      POSTGRES_USER: ${POSTGRES_USER:-spectrumsim}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-spectrumsim}
+    ports:
+      # Host port 5433 (not 5432) so it does not clash with a PostgreSQL installed directly on the machine
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Named volume: data survives `docker compose down` (use `down -v` to wipe it)
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Healthy only once PostgreSQL accepts connections for our database.
+      # $$ escapes $ so the variables are read inside the container, not by Compose.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  db-data:
