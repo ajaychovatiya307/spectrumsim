@@ -25,3 +25,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API status indicator in the navbar (polls `/api/v1/health` every 30 s).
 - `users` table migration (unique lowercase email, role check, created_at default).
 - `User` entity, `Role` enum (USER, ADMIN) and `UserRepository`.
+- `JwtService`: signed access (15 min) and refresh (7 days) tokens; secret from `JWT_SECRET`.
