@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What does this PR do and why? Link the task ID(s) from TASKS.md, e.g. [task 2.3]. -->
+<!-- What does this PR do and why? Link related issues, e.g. Closes #12. -->
 
 ## Type of change
 

@@ -1,0 +1,41 @@
+.api-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.api-status__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--color-status-checking);
+}
+
+.api-status--up .api-status__dot {
+  background: var(--color-status-up);
+}
+
+.api-status--down .api-status__dot {
+  background: var(--color-status-down);
+}
+
+.api-status--checking .api-status__dot {
+  animation: api-status-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes api-status-pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .api-status--checking .api-status__dot {
+    animation: none;
+  }
+}

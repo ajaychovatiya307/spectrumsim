@@ -10,3 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Initial repository setup: README, LICENSE, CHANGELOG, .gitignore, .editorconfig, PR template.
+- Backend skeleton: Spring Boot 4.2, Java 25, Maven wrapper, layered package structure, temporary permit-all security, Testcontainers-based tests.
+- Docker Compose service for local PostgreSQL 16 with a persistent volume and healthcheck; `.env.example`.
+- Spring profiles `dev` (local defaults) and `prod` (no defaults, fails fast); database settings from env variables.
+- Flyway baseline migration `V1__init.sql` with an integration test.
+- Global exception handler returning a standard error JSON (timestamp, status, error, message, path).
+- `X-Correlation-Id` request filter; the ID is added to every log line.
+- `GET /api/v1/health` endpoint; Actuator health (with liveness/readiness probes), info and metrics.
+- Swagger UI at `/swagger-ui.html` with API title, description and version.
+- Frontend skeleton: React 19, Vite 8, TypeScript (strict), ESLint + Prettier, feature-based folder structure.
+- Axios HTTP client configured from `VITE_API_BASE_URL`; frontend `.env.example`.
+- CORS for `/api/**` with allowed origins from `CORS_ALLOWED_ORIGINS` (dev default `http://localhost:5173`, required in prod).
+- Full-screen Leaflet map centered on Trivandrum with a top navbar.
+- API status indicator in the navbar (polls `/api/v1/health` every 30 s).

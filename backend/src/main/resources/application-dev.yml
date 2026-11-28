@@ -1,0 +1,23 @@
+# Local development profile.
+# Defaults match docker-compose.yml, so `docker compose up -d` + running the app works without a .env.
+# These are throwaway local credentials, not secrets.
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/spectrumsim}
+    username: ${DB_USERNAME:spectrumsim}
+    password: ${DB_PASSWORD:spectrumsim}
+
+app:
+  cors:
+    # Vite dev server
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoint:
+    health:
+      # Show database/disk details locally to help debugging
+      show-details: always
+
+logging:
+  level:
+    com.spectrumsim: DEBUG

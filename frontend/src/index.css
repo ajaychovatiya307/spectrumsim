@@ -1,0 +1,51 @@
+/* Global base styles. Feature-specific styles live next to their components. */
+:root {
+  --color-text: #1f2933;
+  --color-muted: #616e7c;
+  --color-bg: #ffffff;
+  --color-primary: #0b6bcb;
+
+  --color-navbar-bg: #102a43;
+  --color-navbar-text: #f0f4f8;
+
+  --color-status-up: #3ebd93;
+  --color-status-down: #ef4e4e;
+  --color-status-checking: #9fb3c8;
+
+  --navbar-height: 3.5rem;
+
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* Navbar on top, page content fills the rest of the screen */
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.page {
+  flex: 1;
+  min-height: 0; /* lets the flex child shrink so the map never overflows the screen */
+}
+
+.page--full {
+  position: relative;
+}
