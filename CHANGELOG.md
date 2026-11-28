@@ -13,3 +13,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backend skeleton: Spring Boot 4.2, Java 25, Maven wrapper, layered package structure, temporary permit-all security, Testcontainers-based tests.
 - Docker Compose service for local PostgreSQL 16 with a persistent volume and healthcheck; `.env.example`.
 - Spring profiles `dev` (local defaults) and `prod` (no defaults, fails fast); database settings from env variables.
+- Flyway baseline migration `V1__init.sql` with an integration test.
