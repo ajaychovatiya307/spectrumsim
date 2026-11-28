@@ -22,3 +22,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axios HTTP client configured from `VITE_API_BASE_URL`; frontend `.env.example`.
 - CORS for `/api/**` with allowed origins from `CORS_ALLOWED_ORIGINS` (dev default `http://localhost:5173`, required in prod).
 - Full-screen Leaflet map centered on Trivandrum with a top navbar.
+- API status indicator in the navbar (polls `/api/v1/health` every 30 s).
