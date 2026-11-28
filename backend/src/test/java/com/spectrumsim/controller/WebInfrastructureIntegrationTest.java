@@ -12,6 +12,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.spectrumsim.TestcontainersConfiguration;
 import com.spectrumsim.config.CorrelationIdFilter;
+import com.spectrumsim.dto.AuthenticatedUser;
+import com.spectrumsim.entity.Role;
+import com.spectrumsim.service.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,6 +32,9 @@ class WebInfrastructureIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JwtService jwtService;
 
     @Test
     void apiHealthReturnsUp() throws Exception {
@@ -61,7 +67,9 @@ class WebInfrastructureIntegrationTest {
 
     @Test
     void unknownEndpointReturnsStandardErrorJson() throws Exception {
-        mockMvc.perform(get("/api/v1/does-not-exist"))
+        // Authenticated: anonymous callers get 401 for unknown URLs (see JwtSecurityIntegrationTest)
+        String token = jwtService.generateAccessToken(new AuthenticatedUser(1L, "user@example.com", Role.USER));
+        mockMvc.perform(get("/api/v1/does-not-exist").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.timestamp", notNullValue()))
                 .andExpect(jsonPath("$.status").value(404))

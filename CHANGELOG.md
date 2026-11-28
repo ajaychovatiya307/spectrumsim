@@ -26,3 +26,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `users` table migration (unique lowercase email, role check, created_at default).
 - `User` entity, `Role` enum (USER, ADMIN) and `UserRepository`.
 - `JwtService`: signed access (15 min) and refresh (7 days) tokens; secret from `JWT_SECRET`.
+- Stateless JWT security: Bearer token filter, public vs. protected endpoints, BCrypt password encoder, 401/403 as standard error JSON.

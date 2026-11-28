@@ -6,6 +6,10 @@ spring:
   profiles:
     # Used when SPRING_PROFILES_ACTIVE is not set
     default: dev
+  autoconfigure:
+    exclude:
+      # We authenticate with JWTs only; skip Boot's default in-memory user with a generated password
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${DATABASE_URL}
     username: ${DB_USERNAME}
