@@ -14,3 +14,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker Compose service for local PostgreSQL 16 with a persistent volume and healthcheck; `.env.example`.
 - Spring profiles `dev` (local defaults) and `prod` (no defaults, fails fast); database settings from env variables.
 - Flyway baseline migration `V1__init.sql` with an integration test.
+- Global exception handler returning a standard error JSON (timestamp, status, error, message, path).
