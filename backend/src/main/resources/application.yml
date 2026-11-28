@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: spectrumsim-backend
+  jpa:
+    # The schema is managed only by Flyway; Hibernate just checks that entities match it
+    hibernate:
+      ddl-auto: validate
+    # Do not keep the DB session open during view rendering (avoids hidden lazy-loading queries)
+    open-in-view: false

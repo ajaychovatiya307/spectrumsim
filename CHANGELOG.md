@@ -10,3 +10,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Initial repository setup: README, LICENSE, CHANGELOG, .gitignore, .editorconfig, PR template.
+- Backend skeleton: Spring Boot 4.2, Java 25, Maven wrapper, layered package structure, temporary permit-all security, Testcontainers-based tests.
