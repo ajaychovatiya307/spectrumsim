@@ -25,3 +25,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API status indicator in the navbar (polls `/api/v1/health` every 30 s).
 - JaCoCo coverage report and a 70% line-coverage minimum for the service layer.
 - GitHub Actions CI: backend `mvn verify` with JaCoCo report, frontend lint, format check and build.
+- Dependabot weekly updates for Maven, npm and GitHub Actions, targeting develop.
