@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
-/** Checks that Flyway runs our migrations against a real PostgreSQL on startup. */
+/** Checks that Flyway applies every migration against a real PostgreSQL on startup. */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class FlywayMigrationTest {
@@ -18,12 +18,19 @@ class FlywayMigrationTest {
     private Flyway flyway;
 
     @Test
-    void baselineMigrationIsApplied() {
-        MigrationInfo current = flyway.info().current();
+    void allMigrationsAreAppliedSuccessfully() {
+        MigrationInfo[] applied = flyway.info().applied();
 
-        assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("1");
-        assertThat(current.getState().isApplied()).isTrue();
+        assertThat(applied).isNotEmpty();
+        assertThat(applied).allSatisfy(migration -> assertThat(migration.getState().isFailed()).isFalse());
         assertThat(flyway.info().pending()).isEmpty();
+    }
+
+    @Test
+    void currentVersionIsTheNewestMigration() {
+        MigrationInfo[] all = flyway.info().all();
+        MigrationInfo newest = all[all.length - 1];
+
+        assertThat(flyway.info().current().getVersion()).isEqualTo(newest.getVersion());
     }
 }

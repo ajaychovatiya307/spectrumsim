@@ -29,10 +29,29 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public class GlobalExceptionHandler {
 
     static final String GENERIC_ERROR_MESSAGE = "An unexpected error occurred";
+    static final String INVALID_TOKEN_MESSAGE = "Invalid or expired token";
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> handleEmailExists(EmailAlreadyExistsException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCredentials(InvalidCredentialsException ex,
+                                                                  HttpServletRequest request) {
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    /** Bad refresh token, or a token whose user no longer exists. Details stay in the logs only. */
+    @ExceptionHandler(InvalidTokenException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidToken(InvalidTokenException ex, HttpServletRequest request) {
+        log.debug("Token rejected: {}", ex.getMessage());
+        return build(HttpStatus.UNAUTHORIZED, INVALID_TOKEN_MESSAGE, request);
     }
 
     /** {@code @Valid} failed on a request body: list every invalid field, e.g. "name: must not be blank". */

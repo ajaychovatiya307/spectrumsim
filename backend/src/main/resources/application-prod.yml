@@ -1,6 +1,6 @@
 # Production profile.
-# No defaults on purpose: if DATABASE_URL, DB_USERNAME, DB_PASSWORD or CORS_ALLOWED_ORIGINS
-# is missing, the app fails at startup instead of silently running with a wrong setup.
+# No defaults on purpose: if DATABASE_URL, DB_USERNAME, DB_PASSWORD, CORS_ALLOWED_ORIGINS or
+# JWT_SECRET is missing, the app fails at startup instead of silently running with a wrong setup.
 spring:
   datasource:
     url: ${DATABASE_URL}
@@ -10,6 +10,8 @@ spring:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  jwt:
+    secret: ${JWT_SECRET}
 
 management:
   endpoint:

@@ -11,6 +11,9 @@ app:
   cors:
     # Vite dev server
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  jwt:
+    # DEV ONLY - publicly known, never use outside local development
+    secret: ${JWT_SECRET:dev-only-insecure-jwt-secret-do-not-use-in-prod-0123456789}
 
 management:
   endpoint:

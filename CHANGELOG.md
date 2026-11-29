@@ -26,3 +26,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - JaCoCo coverage report and a 70% line-coverage minimum for the service layer.
 - GitHub Actions CI: backend `mvn verify` with JaCoCo report, frontend lint, format check and build.
 - Dependabot weekly updates for Maven, npm and GitHub Actions, targeting develop.
+- `users` table migration (unique lowercase email, role check, created_at default).
+- `User` entity, `Role` enum (USER, ADMIN) and `UserRepository`.
+- `JwtService`: signed access (15 min) and refresh (7 days) tokens; secret from `JWT_SECRET`.
+- Stateless JWT security: Bearer token filter, public vs. protected endpoints, BCrypt password encoder, 401/403 as standard error JSON.
+- Auth API: `POST /api/v1/auth/register` (409 on duplicate email), `/login` (401 on bad credentials), `/refresh`, `GET /api/v1/auth/me`; Swagger "Authorize" button for Bearer tokens.
+- Rate limiting on register, login and refresh (per client IP and endpoint, 10 requests per minute by default); 429 with `Retry-After`.
+- Frontend token handling: access token in memory, refresh token in localStorage; Axios interceptors add the Bearer token and refresh once on 401 (shared between concurrent requests). Vitest unit tests, run in CI.
+- `AuthContext` / `useAuth()`: user, status, login, register, logout; silent session restore on startup and logout across browser tabs.
+- Client-side routing with React Router; shared app layout (navbar + page).
+- Reusable form components (TextField, Button with loading state, Alert) and friendly API error messages.
+- Login and register pages with client-side validation matching the backend rules, inline errors and loading states.
+- Protected routes: the map requires login; anonymous users are sent to login and returned to the requested page afterwards; logged-in users skip login/register.
+- Navbar shows the logged-in user's name and a logout button.
