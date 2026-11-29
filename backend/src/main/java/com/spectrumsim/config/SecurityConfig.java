@@ -1,6 +1,7 @@
 package com.spectrumsim.config;
 
 import com.spectrumsim.service.JwtService;
+import com.spectrumsim.service.RateLimitService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +15,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.filter.CorsFilter;
 
 /**
  * Stateless JWT security.
@@ -21,11 +23,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  *   <li>No sessions, no cookies, no login form: every request proves who it is with a Bearer access token.</li>
  *   <li>Public: auth endpoints, health checks, API docs. Everything else requires a valid token.</li>
  *   <li>Actuator endpoints other than health/info (e.g. metrics) are for ADMIN users only.</li>
+ *   <li>Register, login and refresh are rate limited per client IP.</li>
  * </ul>
  */
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, RateLimitProperties.class})
 public class SecurityConfig {
 
     /** Endpoints anyone may call without a token. */
@@ -45,7 +48,9 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService,
-                                                   SecurityErrorHandlers errorHandlers) throws Exception {
+                                                   SecurityErrorHandlers errorHandlers,
+                                                   RateLimitService rateLimitService,
+                                                   ErrorResponseWriter errorResponseWriter) throws Exception {
         http
                 // Use the CorsConfigurationSource bean from CorsConfig (answers browser preflight requests)
                 .cors(Customizer.withDefaults())
@@ -63,6 +68,8 @@ public class SecurityConfig {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(errorHandlers) // 401 as standard error JSON
                         .accessDeniedHandler(errorHandlers))     // 403 as standard error JSON
+                // Rate limit right after CORS, so a 429 still carries CORS headers the browser can read
+                .addFilterAfter(new AuthRateLimitFilter(rateLimitService, errorResponseWriter), CorsFilter.class)
                 // Check the Bearer token before Spring's own (unused) username/password filter position
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
         return http.build();

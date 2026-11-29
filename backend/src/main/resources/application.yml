@@ -39,6 +39,11 @@ app:
     issuer: spectrumsim
     access-token-ttl: 15m
     refresh-token-ttl: 7d
+  rate-limit:
+    auth:
+      # Per client IP and per endpoint (register / login / refresh): 10 requests, refilled over 1 minute
+      capacity: 10
+      refill-period: 1m
 
 management:
   endpoints:

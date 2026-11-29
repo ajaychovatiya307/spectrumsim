@@ -20,6 +20,7 @@
         <java.version>25</java.version>
         <springdoc.version>3.2.1</springdoc.version>
         <jjwt.version>0.13.0</jjwt.version>
+        <bucket4j.version>8.23.0</bucket4j.version>
         <jacoco.version>0.8.16</jacoco.version>
         <!-- Minimum line coverage of the service layer; the build fails below it -->
         <jacoco.service.line-coverage.minimum>0.70</jacoco.service.line-coverage.minimum>
@@ -65,6 +66,17 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>${jjwt.version}</version>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- ===== Rate limiting: token buckets (Bucket4j) kept in a bounded in-memory cache (Caffeine) ===== -->
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-core</artifactId>
+            <version>${bucket4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
         </dependency>
 
         <!-- ===== Database: PostgreSQL driver + Flyway migrations ===== -->
