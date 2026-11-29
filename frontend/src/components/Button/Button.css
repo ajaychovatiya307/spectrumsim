@@ -40,6 +40,19 @@
   color: inherit;
 }
 
+.button--danger {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.button--danger:hover:not(:disabled) {
+  background: var(--color-danger-text);
+}
+
+.button--danger-outline {
+  color: var(--color-danger);
+}
+
 .button--full {
   width: 100%;
 }

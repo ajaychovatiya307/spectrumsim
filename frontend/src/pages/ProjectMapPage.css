@@ -1,0 +1,108 @@
+.project-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.project-page__header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.project-page__back {
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.project-page__back:hover {
+  text-decoration: underline;
+}
+
+.project-page__title {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-page__help {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-page__meta {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* Desktop: tower list on the left, map on the right */
+.project-page__body {
+  display: grid;
+  grid-template-columns: 20rem 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.project-page__map {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Narrow screens: map on top, list below */
+@media (max-width: 800px) {
+  .project-page__body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 40%;
+  }
+
+  .project-page__body .tower-panel {
+    order: 2;
+    border-top: 1px solid var(--color-border);
+    border-right: none;
+  }
+}
+
+.project-problem {
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+}
+
+.project-problem h1 {
+  margin: 0 0 1rem;
+}
+
+.project-problem__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.project-problem__actions a {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .project-page__help {
+    display: none;
+  }
+
+  .project-page__meta {
+    margin-left: auto;
+  }
+}

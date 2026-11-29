@@ -39,3 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Login and register pages with client-side validation matching the backend rules, inline errors and loading states.
 - Protected routes: the map requires login; anonymous users are sent to login and returned to the requested page afterwards; logged-in users skip login/register.
 - Navbar shows the logged-in user's name and a logout button.
+- `projects` table migration with database checks on coordinates and bounds.
+- Project API: `/api/v1/projects` CRUD with pagination (max 100 per page), sort whitelist, and 403 for other users' projects.
+- `towers` table and `TowerType` (5G mmWave, 5G mid-band, 4G LTE) with default frequency, power, range and cost.
+- Projects report their tower count and cannot be shrunk so that existing towers fall outside the area.
+- Tower API: `/api/v1/projects/{id}/towers` CRUD (towers must be inside the project area, max 500 per project) and `GET /api/v1/tower-types`.
+- Projects page: list (paginated), create and edit in a dialog, delete with confirmation; empty, loading and error states. Home now opens the projects list.
+- Project map page (`/projects/:id`): map fitted to the project area, area outline, a marker per tower coloured by type, legend; clear not-found / no-access states.
+- Edit towers on the map: click inside the area to add (name + type), drag a marker to move (snaps back if not allowed), delete from the marker popup.
+- Tower side panel: plan summary (count, total cost in ₹, towers per type) and a tower list; choosing a tower flies the map to it, clicking a marker highlights its row.

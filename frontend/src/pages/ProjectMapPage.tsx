@@ -1,0 +1,128 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import Alert from '../components/Alert/Alert'
+import Button from '../components/Button/Button'
+import FullPageSpinner from '../components/FullPageSpinner/FullPageSpinner'
+import ProjectMap, { type TowerSelection } from '../features/map/ProjectMap'
+import { useProjectMapData } from '../features/map/useProjectMapData'
+import { pluralize } from '../features/projects/format'
+import TowerListPanel from '../features/towers/TowerListPanel'
+import { createTower, deleteTower, updateTower } from '../features/towers/towersApi'
+import type { Tower, TowerRequest } from '../features/towers/types'
+import './ProjectMapPage.css'
+
+export default function ProjectMapPage() {
+  const params = useParams()
+  const projectId = Number(params.id)
+  const { state, reload, setTowers } = useProjectMapData(projectId)
+  const [selection, setSelection] = useState<TowerSelection | null>(null)
+
+  // Each change is saved first; the list is updated from the server's answer (no full reload)
+  async function handleCreate(request: TowerRequest) {
+    const created = await createTower(projectId, request)
+    setTowers((towers) => [...towers, created])
+  }
+
+  async function handleMove(tower: Tower, latitude: number, longitude: number) {
+    const updated = await updateTower(projectId, tower.id, {
+      name: tower.name,
+      type: tower.type,
+      latitude: Math.round(latitude * 1e6) / 1e6,
+      longitude: Math.round(longitude * 1e6) / 1e6,
+      // Keep the tower's own values; otherwise the backend would reset them to the type defaults
+      frequencyMHz: tower.frequencyMHz,
+      transmitPowerDbm: tower.transmitPowerDbm,
+      rangeKm: tower.rangeKm,
+      cost: tower.cost,
+    })
+    setTowers((towers) => towers.map((t) => (t.id === updated.id ? updated : t)))
+  }
+
+  async function handleDelete(tower: Tower) {
+    await deleteTower(projectId, tower.id)
+    setTowers((towers) => towers.filter((t) => t.id !== tower.id))
+    setSelection((current) => (current?.towerId === tower.id ? null : current))
+  }
+
+  if (!Number.isInteger(projectId) || projectId <= 0) {
+    return (
+      <ProjectProblem title="Project not found" message="This link does not point to a project." />
+    )
+  }
+  if (state.status === 'loading') {
+    return (
+      <main className="page page--full">
+        <FullPageSpinner label="Loading project…" />
+      </main>
+    )
+  }
+  if (state.status === 'error') {
+    const { status, message } = state.error
+    if (status === 404) {
+      return <ProjectProblem title="Project not found" message="It may have been deleted." />
+    }
+    if (status === 403) {
+      return <ProjectProblem title="No access" message="This project belongs to another account." />
+    }
+    return <ProjectProblem title="Could not load the project" message={message} onRetry={reload} />
+  }
+
+  const { project, towers, towerTypes } = state
+  return (
+    <main className="page page--full project-page">
+      <header className="project-page__header">
+        <Link to="/projects" className="project-page__back">
+          ← Projects
+        </Link>
+        <h1 className="project-page__title">{project.name}</h1>
+        <span className="project-page__help">
+          Click inside the dashed area to add a tower · drag a marker to move it
+        </span>
+        <span className="project-page__meta">{pluralize(towers.length, 'tower')}</span>
+      </header>
+      <div className="project-page__body">
+        <TowerListPanel
+          towers={towers}
+          selectedTowerId={selection?.towerId ?? null}
+          onSelect={(tower) => setSelection({ towerId: tower.id, source: 'list' })}
+        />
+        <div className="project-page__map">
+          <ProjectMap
+            key={project.id}
+            project={project}
+            towers={towers}
+            towerTypes={towerTypes}
+            onCreateTower={handleCreate}
+            onMoveTower={handleMove}
+            onDeleteTower={handleDelete}
+            selection={selection}
+            onSelectTower={(tower) => setSelection({ towerId: tower.id, source: 'map' })}
+          />
+        </div>
+      </div>
+    </main>
+  )
+}
+
+function ProjectProblem({
+  title,
+  message,
+  onRetry,
+}: {
+  title: string
+  message: string
+  onRetry?: () => void
+}) {
+  return (
+    <main className="page page--scroll">
+      <section className="project-problem">
+        <h1>{title}</h1>
+        <Alert variant={onRetry ? 'error' : 'info'}>{message}</Alert>
+        <div className="project-problem__actions">
+          {onRetry && <Button onClick={onRetry}>Try again</Button>}
+          <Link to="/projects">Back to projects</Link>
+        </div>
+      </section>
+    </main>
+  )
+}

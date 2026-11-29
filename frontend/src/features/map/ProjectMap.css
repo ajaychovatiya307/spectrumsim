@@ -1,0 +1,58 @@
+.project-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Leaflet needs an explicit size */
+.project-map__map {
+  width: 100%;
+  height: 100%;
+}
+
+.project-map__legend {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  /* Above Leaflet's panes (400) and controls (800/1000) */
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  font-size: 0.8125rem;
+}
+
+.project-map__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Short feedback message at the bottom of the map (e.g. "click inside the area") */
+.project-map__message {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 50%;
+  z-index: 1000;
+  max-width: calc(100% - 2rem);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--color-navbar-bg);
+  color: var(--color-navbar-text);
+  font-size: 0.875rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+  transform: translateX(-50%);
+}
+
+/* The project area invites clicks */
+.project-map__map {
+  cursor: crosshair;
+}
+
+.project-map__map .leaflet-marker-icon {
+  cursor: grab;
+}
