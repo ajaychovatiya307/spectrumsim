@@ -30,3 +30,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `User` entity, `Role` enum (USER, ADMIN) and `UserRepository`.
 - `JwtService`: signed access (15 min) and refresh (7 days) tokens; secret from `JWT_SECRET`.
 - Stateless JWT security: Bearer token filter, public vs. protected endpoints, BCrypt password encoder, 401/403 as standard error JSON.
+- Auth API: `POST /api/v1/auth/register` (409 on duplicate email), `/login` (401 on bad credentials), `/refresh`, `GET /api/v1/auth/me`; Swagger "Authorize" button for Bearer tokens.
