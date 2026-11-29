@@ -5,12 +5,40 @@ import FullPageSpinner from '../components/FullPageSpinner/FullPageSpinner'
 import ProjectMap from '../features/map/ProjectMap'
 import { useProjectMapData } from '../features/map/useProjectMapData'
 import { pluralize } from '../features/projects/format'
+import { createTower, deleteTower, updateTower } from '../features/towers/towersApi'
+import type { Tower, TowerRequest } from '../features/towers/types'
 import './ProjectMapPage.css'
 
 export default function ProjectMapPage() {
   const params = useParams()
   const projectId = Number(params.id)
-  const { state, reload } = useProjectMapData(projectId)
+  const { state, reload, setTowers } = useProjectMapData(projectId)
+
+  // Each change is saved first; the list is updated from the server's answer (no full reload)
+  async function handleCreate(request: TowerRequest) {
+    const created = await createTower(projectId, request)
+    setTowers((towers) => [...towers, created])
+  }
+
+  async function handleMove(tower: Tower, latitude: number, longitude: number) {
+    const updated = await updateTower(projectId, tower.id, {
+      name: tower.name,
+      type: tower.type,
+      latitude: Math.round(latitude * 1e6) / 1e6,
+      longitude: Math.round(longitude * 1e6) / 1e6,
+      // Keep the tower's own values; otherwise the backend would reset them to the type defaults
+      frequencyMHz: tower.frequencyMHz,
+      transmitPowerDbm: tower.transmitPowerDbm,
+      rangeKm: tower.rangeKm,
+      cost: tower.cost,
+    })
+    setTowers((towers) => towers.map((t) => (t.id === updated.id ? updated : t)))
+  }
+
+  async function handleDelete(tower: Tower) {
+    await deleteTower(projectId, tower.id)
+    setTowers((towers) => towers.filter((t) => t.id !== tower.id))
+  }
 
   if (!Number.isInteger(projectId) || projectId <= 0) {
     return (
@@ -35,7 +63,7 @@ export default function ProjectMapPage() {
     return <ProjectProblem title="Could not load the project" message={message} onRetry={reload} />
   }
 
-  const { project, towers } = state
+  const { project, towers, towerTypes } = state
   return (
     <main className="page page--full project-page">
       <header className="project-page__header">
@@ -43,10 +71,21 @@ export default function ProjectMapPage() {
           ← Projects
         </Link>
         <h1 className="project-page__title">{project.name}</h1>
+        <span className="project-page__help">
+          Click inside the dashed area to add a tower · drag a marker to move it
+        </span>
         <span className="project-page__meta">{pluralize(towers.length, 'tower')}</span>
       </header>
       <div className="project-page__map">
-        <ProjectMap key={project.id} project={project} towers={towers} />
+        <ProjectMap
+          key={project.id}
+          project={project}
+          towers={towers}
+          towerTypes={towerTypes}
+          onCreateTower={handleCreate}
+          onMoveTower={handleMove}
+          onDeleteTower={handleDelete}
+        />
       </div>
     </main>
   )

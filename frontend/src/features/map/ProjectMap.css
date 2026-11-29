@@ -31,3 +31,28 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+/* Short feedback message at the bottom of the map (e.g. "click inside the area") */
+.project-map__message {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 50%;
+  z-index: 1000;
+  max-width: calc(100% - 2rem);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--color-navbar-bg);
+  color: var(--color-navbar-text);
+  font-size: 0.875rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+  transform: translateX(-50%);
+}
+
+/* The project area invites clicks */
+.project-map__map {
+  cursor: crosshair;
+}
+
+.project-map__map .leaflet-marker-icon {
+  cursor: grab;
+}

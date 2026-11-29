@@ -79,6 +79,7 @@ describe('ProjectMapPage', () => {
   it('loads the project and its towers and shows them on the map', async () => {
     projects.fetchProject.mockResolvedValue(PROJECT)
     towers.fetchTowers.mockResolvedValue([tower(1), tower(2)])
+    towers.fetchTowerTypes.mockResolvedValue([])
 
     renderAt('/projects/7')
 
@@ -112,6 +113,7 @@ describe('ProjectMapPage', () => {
   it('offers a retry for other errors', async () => {
     projects.fetchProject.mockRejectedValueOnce(httpError(500)).mockResolvedValueOnce(PROJECT)
     towers.fetchTowers.mockResolvedValue([])
+    towers.fetchTowerTypes.mockResolvedValue([])
 
     renderAt('/projects/7')
 

@@ -2,16 +2,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { toApiError, type ApiError } from '../../api/apiError'
 import { fetchProject } from '../projects/projectsApi'
 import type { Project } from '../projects/types'
-import { fetchTowers } from '../towers/towersApi'
-import type { Tower } from '../towers/types'
+import { fetchTowerTypes, fetchTowers } from '../towers/towersApi'
+import type { Tower, TowerTypeInfo } from '../towers/types'
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; error: ApiError }
-  | { status: 'ready'; project: Project; towers: Tower[] }
+  | { status: 'ready'; project: Project; towers: Tower[]; towerTypes: TowerTypeInfo[] }
 
 /**
- * Loads a project and its towers in parallel. `setTowers` lets the page update the list after a
+ * Loads a project, its towers and the tower types in parallel. `setTowers` lets the page update the list after a
  * change without reloading everything.
  */
 export function useProjectMapData(projectId: number) {
@@ -20,9 +20,9 @@ export function useProjectMapData(projectId: number) {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchProject(projectId), fetchTowers(projectId)])
-      .then(([project, towers]) => {
-        if (!cancelled) setState({ status: 'ready', project, towers })
+    Promise.all([fetchProject(projectId), fetchTowers(projectId), fetchTowerTypes()])
+      .then(([project, towers, towerTypes]) => {
+        if (!cancelled) setState({ status: 'ready', project, towers, towerTypes })
       })
       .catch((error: unknown) => {
         if (!cancelled) setState({ status: 'error', error: toApiError(error) })
