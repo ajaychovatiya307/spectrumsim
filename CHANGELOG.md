@@ -37,3 +37,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Client-side routing with React Router; shared app layout (navbar + page).
 - Reusable form components (TextField, Button with loading state, Alert) and friendly API error messages.
 - Login and register pages with client-side validation matching the backend rules, inline errors and loading states.
+- Protected routes: the map requires login; anonymous users are sent to login and returned to the requested page afterwards; logged-in users skip login/register.

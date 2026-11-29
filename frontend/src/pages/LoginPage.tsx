@@ -9,14 +9,9 @@ import AuthCard from '../features/auth/AuthCard'
 import { focusFirstInvalidField } from '../features/auth/focusFirstInvalidField'
 import { useValidatedForm } from '../features/auth/useValidatedForm'
 import { validateLogin, type LoginValues } from '../features/auth/validation'
+import { redirectTarget } from '../routes/redirectTarget'
 
 const INITIAL_VALUES: LoginValues = { email: '', password: '' }
-
-/** Where to go after login: the page the user originally asked for, or the map. */
-function redirectTarget(state: unknown): string {
-  const from = (state as { from?: string } | null)?.from
-  return from && from.startsWith('/') && !from.startsWith('//') ? from : '/'
-}
 
 export default function LoginPage() {
   const { login } = useAuth()
