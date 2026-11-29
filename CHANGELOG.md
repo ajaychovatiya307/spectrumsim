@@ -33,3 +33,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Auth API: `POST /api/v1/auth/register` (409 on duplicate email), `/login` (401 on bad credentials), `/refresh`, `GET /api/v1/auth/me`; Swagger "Authorize" button for Bearer tokens.
 - Rate limiting on register, login and refresh (per client IP and endpoint, 10 requests per minute by default); 429 with `Retry-After`.
 - Frontend token handling: access token in memory, refresh token in localStorage; Axios interceptors add the Bearer token and refresh once on 401 (shared between concurrent requests). Vitest unit tests, run in CI.
+- `AuthContext` / `useAuth()`: user, status, login, register, logout; silent session restore on startup and logout across browser tabs.
