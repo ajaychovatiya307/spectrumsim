@@ -1,7 +1,7 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import AppLayout from '../components/AppLayout/AppLayout'
 import LoginPage from '../pages/LoginPage'
-import MapPage from '../pages/MapPage'
+import ProjectsPage from '../pages/ProjectsPage'
 import RegisterPage from '../pages/RegisterPage'
 import GuestRoute from './GuestRoute'
 import ProtectedRoute from './ProtectedRoute'
@@ -15,7 +15,11 @@ export const router = createBrowserRouter([
       {
         path: '/',
         element: <AppLayout />,
-        children: [{ index: true, element: <MapPage /> }],
+        children: [
+          // Home is the projects list
+          { index: true, element: <Navigate to="/projects" replace /> },
+          { path: 'projects', element: <ProjectsPage /> },
+        ],
       },
     ],
   },

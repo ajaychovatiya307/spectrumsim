@@ -65,3 +65,9 @@ body,
 .page--full {
   position: relative;
 }
+
+/* Regular content pages scroll inside the area below the navbar */
+.page--scroll {
+  overflow-y: auto;
+  background: var(--color-surface);
+}
