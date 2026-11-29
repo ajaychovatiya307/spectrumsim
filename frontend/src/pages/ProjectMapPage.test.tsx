@@ -13,9 +13,20 @@ vi.mock('../features/projects/projectsApi')
 vi.mock('../features/towers/towersApi')
 // Leaflet needs a real browser layout; the map itself is checked in the browser, not in jsdom
 vi.mock('../features/map/ProjectMap', () => ({
-  default: ({ project, towers }: { project: Project; towers: Tower[] }) => (
+  default: ({
+    project,
+    towers,
+    selection,
+  }: {
+    project: Project
+    towers: Tower[]
+    selection: { towerId: number; source: string } | null
+  }) => (
     <div data-testid="map">
       map of {project.name} with {towers.length} towers
+      <span data-testid="map-selection">
+        {selection ? `${selection.towerId} from ${selection.source}` : 'none'}
+      </span>
     </div>
   ),
 }))
@@ -86,9 +97,23 @@ describe('ProjectMapPage', () => {
     expect(screen.getByText('Loading project…')).toBeTruthy()
     expect(await screen.findByRole('heading', { name: 'Trivandrum 5G' })).toBeTruthy()
     expect(screen.getByText('2 towers')).toBeTruthy()
-    expect(screen.getByTestId('map').textContent).toBe('map of Trivandrum 5G with 2 towers')
+    expect(screen.getByTestId('map').textContent).toContain('map of Trivandrum 5G with 2 towers')
     expect(projects.fetchProject).toHaveBeenCalledWith(7)
     expect(towers.fetchTowers).toHaveBeenCalledWith(7)
+  })
+
+  it('shows the tower list next to the map; choosing a tower focuses it on the map', async () => {
+    projects.fetchProject.mockResolvedValue(PROJECT)
+    towers.fetchTowers.mockResolvedValue([tower(1), tower(2)])
+    towers.fetchTowerTypes.mockResolvedValue([])
+
+    renderAt('/projects/7')
+
+    const row = await screen.findByRole('button', { name: /Tower 2/ })
+    expect(screen.getByTestId('map-selection').textContent).toBe('none')
+    await userEvent.click(row)
+    expect(screen.getByTestId('map-selection').textContent).toBe('2 from list')
+    expect(row.getAttribute('aria-current')).toBe('true')
   })
 
   it('explains a missing project', async () => {

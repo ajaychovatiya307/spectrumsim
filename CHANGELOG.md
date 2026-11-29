@@ -47,3 +47,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Projects page: list (paginated), create and edit in a dialog, delete with confirmation; empty, loading and error states. Home now opens the projects list.
 - Project map page (`/projects/:id`): map fitted to the project area, area outline, a marker per tower coloured by type, legend; clear not-found / no-access states.
 - Edit towers on the map: click inside the area to add (name + type), drag a marker to move (snaps back if not allowed), delete from the marker popup.
+- Tower side panel: plan summary (count, total cost in ₹, towers per type) and a tower list; choosing a tower flies the map to it, clicking a marker highlights its row.

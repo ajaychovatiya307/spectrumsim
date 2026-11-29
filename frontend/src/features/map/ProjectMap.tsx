@@ -1,6 +1,6 @@
 import type { LatLngBoundsExpression, LeafletMouseEvent, Marker as LeafletMarker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   MapContainer,
   Marker,
@@ -9,6 +9,7 @@ import {
   ScaleControl,
   TileLayer,
   Tooltip,
+  useMap,
   useMapEvents,
 } from 'react-leaflet'
 import { toApiError } from '../../api/apiError'
@@ -27,9 +28,19 @@ interface ProjectMapProps {
   onCreateTower: (request: TowerRequest) => Promise<void>
   onMoveTower: (tower: Tower, latitude: number, longitude: number) => Promise<void>
   onDeleteTower: (tower: Tower) => Promise<void>
+  /** The highlighted tower and where it was chosen ("list" makes the map fly to it). */
+  selection: TowerSelection | null
+  onSelectTower: (tower: Tower) => void
+}
+
+export interface TowerSelection {
+  towerId: number
+  source: 'list' | 'map'
 }
 
 const MESSAGE_DURATION_MS = 4000
+/** Zoom level that shows a tower and its streets clearly. */
+const FOCUS_ZOOM = 14
 
 function isInside(project: Project, lat: number, lng: number): boolean {
   return (
@@ -43,11 +54,38 @@ function MapClickHandler({ onClick }: { onClick: (event: LeafletMouseEvent) => v
   return null
 }
 
+/** Flies to a tower chosen in the side list and opens its popup once the animation ends. */
+function FocusSelectedTower({
+  selection,
+  towers,
+  markers,
+}: {
+  selection: TowerSelection | null
+  towers: Tower[]
+  /** The ref itself (not .current), so it is only read when the effect runs. */
+  markers: RefObject<Map<number, LeafletMarker>>
+}) {
+  const map = useMap()
+  useEffect(() => {
+    if (!selection || selection.source !== 'list') return
+    const tower = towers.find((t) => t.id === selection.towerId)
+    if (!tower) return
+    map.flyTo([tower.latitude, tower.longitude], Math.max(map.getZoom(), FOCUS_ZOOM), {
+      duration: 0.6,
+    })
+    map.once('moveend', () => markers.current.get(tower.id)?.openPopup())
+    // Only a new selection should move the map, not later tower edits
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection, map])
+  return null
+}
+
 /**
  * Interactive map of one project:
  * - click inside the dashed area → popup to add a tower,
  * - drag a marker → move the tower (snaps back if the move is not allowed),
- * - click a marker → details and delete.
+ * - click a marker → details and delete,
+ * - choose a tower in the side list → the map flies to it.
  */
 export default function ProjectMap({
   project,
@@ -56,7 +94,11 @@ export default function ProjectMap({
   onCreateTower,
   onMoveTower,
   onDeleteTower,
+  selection,
+  onSelectTower,
 }: ProjectMapProps) {
+  // Leaflet marker objects by tower id, so the list can open a tower's popup
+  const markers = useRef(new Map<number, LeafletMarker>())
   const [draft, setDraft] = useState<{ lat: number; lng: number } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -120,18 +162,24 @@ export default function ProjectMap({
           interactive={false}
         />
         <MapClickHandler onClick={handleMapClick} />
+        <FocusSelectedTower selection={selection} towers={towers} markers={markers} />
 
         {towers.map((tower) => (
           <Marker
             key={tower.id}
             position={[tower.latitude, tower.longitude]}
-            icon={towerIcon(tower.type)}
+            icon={towerIcon(tower.type, tower.id === selection?.towerId)}
             title={tower.name}
+            ref={(marker) => {
+              if (marker) markers.current.set(tower.id, marker)
+              else markers.current.delete(tower.id)
+            }}
             draggable
             // Pan the map when a marker is dragged to the edge
             autoPan
             eventHandlers={{
               dragend: (event) => handleDragEnd(tower, event.target as LeafletMarker),
+              click: () => onSelectTower(tower),
             }}
           >
             <Tooltip direction="top" offset={[0, -16]}>

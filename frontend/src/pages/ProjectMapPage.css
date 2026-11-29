@@ -48,9 +48,31 @@
   white-space: nowrap;
 }
 
-.project-page__map {
+/* Desktop: tower list on the left, map on the right */
+.project-page__body {
+  display: grid;
+  grid-template-columns: 20rem 1fr;
   flex: 1;
   min-height: 0;
+}
+
+.project-page__map {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Narrow screens: map on top, list below */
+@media (max-width: 800px) {
+  .project-page__body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 40%;
+  }
+
+  .project-page__body .tower-panel {
+    order: 2;
+    border-top: 1px solid var(--color-border);
+    border-right: none;
+  }
 }
 
 .project-problem {

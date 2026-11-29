@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Alert from '../components/Alert/Alert'
 import Button from '../components/Button/Button'
 import FullPageSpinner from '../components/FullPageSpinner/FullPageSpinner'
-import ProjectMap from '../features/map/ProjectMap'
+import ProjectMap, { type TowerSelection } from '../features/map/ProjectMap'
 import { useProjectMapData } from '../features/map/useProjectMapData'
 import { pluralize } from '../features/projects/format'
+import TowerListPanel from '../features/towers/TowerListPanel'
 import { createTower, deleteTower, updateTower } from '../features/towers/towersApi'
 import type { Tower, TowerRequest } from '../features/towers/types'
 import './ProjectMapPage.css'
@@ -13,6 +15,7 @@ export default function ProjectMapPage() {
   const params = useParams()
   const projectId = Number(params.id)
   const { state, reload, setTowers } = useProjectMapData(projectId)
+  const [selection, setSelection] = useState<TowerSelection | null>(null)
 
   // Each change is saved first; the list is updated from the server's answer (no full reload)
   async function handleCreate(request: TowerRequest) {
@@ -38,6 +41,7 @@ export default function ProjectMapPage() {
   async function handleDelete(tower: Tower) {
     await deleteTower(projectId, tower.id)
     setTowers((towers) => towers.filter((t) => t.id !== tower.id))
+    setSelection((current) => (current?.towerId === tower.id ? null : current))
   }
 
   if (!Number.isInteger(projectId) || projectId <= 0) {
@@ -76,16 +80,25 @@ export default function ProjectMapPage() {
         </span>
         <span className="project-page__meta">{pluralize(towers.length, 'tower')}</span>
       </header>
-      <div className="project-page__map">
-        <ProjectMap
-          key={project.id}
-          project={project}
+      <div className="project-page__body">
+        <TowerListPanel
           towers={towers}
-          towerTypes={towerTypes}
-          onCreateTower={handleCreate}
-          onMoveTower={handleMove}
-          onDeleteTower={handleDelete}
+          selectedTowerId={selection?.towerId ?? null}
+          onSelect={(tower) => setSelection({ towerId: tower.id, source: 'list' })}
         />
+        <div className="project-page__map">
+          <ProjectMap
+            key={project.id}
+            project={project}
+            towers={towers}
+            towerTypes={towerTypes}
+            onCreateTower={handleCreate}
+            onMoveTower={handleMove}
+            onDeleteTower={handleDelete}
+            selection={selection}
+            onSelectTower={(tower) => setSelection({ towerId: tower.id, source: 'map' })}
+          />
+        </div>
       </div>
     </main>
   )
