@@ -4,6 +4,22 @@
   --color-muted: #616e7c;
   --color-bg: #ffffff;
   --color-primary: #0b6bcb;
+  --color-primary-hover: #0956a3;
+  --color-surface: #f5f7fa;
+  --color-border: #cbd2d9;
+  --color-focus-ring: rgb(11 107 203 / 30%);
+
+  --color-danger: #cf1124;
+  --color-danger-ring: rgb(207 17 36 / 25%);
+  --color-danger-text: #8a041a;
+  --color-danger-bg: #ffe3e3;
+  --color-danger-border: #ffbdbd;
+
+  --color-success-text: #014d40;
+  --color-success-bg: #effcf6;
+  --color-success-border: #8eedc7;
+
+  --radius: 6px;
 
   --color-navbar-bg: #102a43;
   --color-navbar-text: #f0f4f8;

@@ -35,3 +35,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Frontend token handling: access token in memory, refresh token in localStorage; Axios interceptors add the Bearer token and refresh once on 401 (shared between concurrent requests). Vitest unit tests, run in CI.
 - `AuthContext` / `useAuth()`: user, status, login, register, logout; silent session restore on startup and logout across browser tabs.
 - Client-side routing with React Router; shared app layout (navbar + page).
+- Reusable form components (TextField, Button with loading state, Alert) and friendly API error messages.
