@@ -42,3 +42,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `projects` table migration with database checks on coordinates and bounds.
 - Project API: `/api/v1/projects` CRUD with pagination (max 100 per page), sort whitelist, and 403 for other users' projects.
 - `towers` table and `TowerType` (5G mmWave, 5G mid-band, 4G LTE) with default frequency, power, range and cost.
+- Projects report their tower count and cannot be shrunk so that existing towers fall outside the area.

@@ -17,7 +17,10 @@ import com.spectrumsim.entity.User;
 import com.spectrumsim.exception.ForbiddenException;
 import com.spectrumsim.exception.ResourceNotFoundException;
 import com.spectrumsim.mapper.ProjectMapper;
+import com.spectrumsim.exception.InvalidRequestException;
 import com.spectrumsim.repository.ProjectRepository;
+import com.spectrumsim.repository.TowerRepository;
+import com.spectrumsim.repository.TowerRepository.ProjectTowerCount;
 import com.spectrumsim.repository.UserRepository;
 import java.util.List;
 import java.util.Optional;
@@ -44,12 +47,14 @@ class ProjectServiceTest {
     private ProjectRepository projectRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private TowerRepository towerRepository;
 
     private ProjectService projectService;
 
     @BeforeEach
     void setUp() {
-        projectService = new ProjectService(projectRepository, userRepository, new ProjectMapper());
+        projectService = new ProjectService(projectRepository, userRepository, towerRepository, new ProjectMapper());
     }
 
     private static User user(long id) {
@@ -100,10 +105,13 @@ class ProjectServiceTest {
         Pageable pageable = PageRequest.of(0, 20);
         when(projectRepository.findAllByOwnerId(1L, pageable))
                 .thenReturn(new PageImpl<>(List.of(project(10, 1), project(11, 1)), pageable, 2));
+        when(towerRepository.countByProjectIds(List.of(10L, 11L))).thenReturn(List.of(towerCount(10L, 3)));
 
         PageResponse<ProjectResponse> page = projectService.list(OWNER, pageable);
 
         assertThat(page.content()).extracting(ProjectResponse::id).containsExactly(10L, 11L);
+        // Project 11 has no towers, so it is missing from the grouped count query
+        assertThat(page.content()).extracting(ProjectResponse::towerCount).containsExactly(3L, 0L);
         assertThat(page.totalElements()).isEqualTo(2);
         assertThat(page.totalPages()).isEqualTo(1);
     }
@@ -144,6 +152,17 @@ class ProjectServiceTest {
     }
 
     @Test
+    void updateIsRejectedWhenTowersWouldEndUpOutsideTheArea() {
+        when(projectRepository.findById(10L)).thenReturn(Optional.of(project(10, 1)));
+        when(towerRepository.countOutsideArea(10L, 8.45, 76.88, 8.58, 77.02)).thenReturn(2L);
+
+        assertThatThrownBy(() -> projectService.update(OWNER, 10L, REQUEST))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessageStartingWith("2 tower(s) would be outside the new project area");
+        verify(projectRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
     void updateOfAnotherUsersProjectIsForbiddenAndChangesNothing() {
         when(projectRepository.findById(10L)).thenReturn(Optional.of(project(10, 1)));
 
@@ -167,6 +186,20 @@ class ProjectServiceTest {
 
         assertThatThrownBy(() -> projectService.delete(OTHER, 10L)).isInstanceOf(ForbiddenException.class);
         verify(projectRepository, never()).delete(any());
+    }
+
+    private static ProjectTowerCount towerCount(Long projectId, long count) {
+        return new ProjectTowerCount() {
+            @Override
+            public Long getProjectId() {
+                return projectId;
+            }
+
+            @Override
+            public long getTowerCount() {
+                return count;
+            }
+        };
     }
 
     @Test

@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProjectMapper {
 
-    public ProjectResponse toResponse(Project project) {
+    public ProjectResponse toResponse(Project project, long towerCount) {
         return new ProjectResponse(project.getId(), project.getName(), project.getDescription(),
-                project.getMinLat(), project.getMinLng(), project.getMaxLat(), project.getMaxLng(),
+                project.getMinLat(), project.getMinLng(), project.getMaxLat(), project.getMaxLng(), towerCount,
                 project.getCreatedAt(), project.getUpdatedAt());
     }
 }
