@@ -17,7 +17,7 @@ export default function Navbar({ children }: NavbarProps) {
           SpectrumSim
         </Link>
         <nav aria-label="Main">
-          <NavLink to="/projects" end className="navbar__link">
+          <NavLink to="/projects" className="navbar__link">
             Projects
           </NavLink>
         </nav>

@@ -1,5 +1,0 @@
-/* Leaflet needs an explicit size: fill whatever container the map is placed in */
-.map-view {
-  width: 100%;
-  height: 100%;
-}

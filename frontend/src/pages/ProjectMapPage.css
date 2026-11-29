@@ -1,0 +1,68 @@
+.project-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.project-page__header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.project-page__back {
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.project-page__back:hover {
+  text-decoration: underline;
+}
+
+.project-page__title {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-page__meta {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.project-page__map {
+  flex: 1;
+  min-height: 0;
+}
+
+.project-problem {
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+}
+
+.project-problem h1 {
+  margin: 0 0 1rem;
+}
+
+.project-problem__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.project-problem__actions a {
+  color: var(--color-primary);
+  font-weight: 600;
+}
