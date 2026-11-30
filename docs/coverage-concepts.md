@@ -155,7 +155,12 @@ For each cell, the engine:
 - **Total cost** = sum of all tower costs.
 - **Calculation time** in milliseconds, logged on every run.
 
-**Cost of the work:** cells × towers. 12 320 cells × 8 towers ≈ 100 000 signal calculations, which takes a few milliseconds. To stay fast for large projects, the grid is capped (default **40 000 cells**): a bigger area automatically gets bigger cells, and the response reports the cell size actually used.
+**Cost of the work:** cells × towers. 12 320 cells × 8 towers ≈ 100 000 signal calculations, which takes about a millisecond. To stay fast for large projects, the grid is capped (default **40 000 cells**): a bigger area automatically gets bigger cells, and the response reports the cell size actually used.
+
+**Worst case the API allows:** the largest project (2° × 2° ≈ 222 km square) with the most towers (500).
+- Without the cap: 200 m cells → ~1.2 million cells × 500 towers ≈ **615 million** calculations (tens of seconds, and a 90 MB response).
+- With the cap: cells grow to ~1.1 km → 39 400 cells × 500 towers ≈ **19.7 million** calculations: **20 ms** on one thread, **3 ms** in parallel (measured, section 7).
+- The cap itself cannot be configured above 1 000 000 cells, so a typo in the settings cannot remove the protection.
 
 **Parallel streams:** every cell is independent of the others, which is ideal for parallel work. The engine uses Java `IntStream.range(...).parallel()`, so all CPU cores share the cells, but only when there is enough work (cells × towers ≥ 200 000). Section 7 shows why.
 
@@ -188,6 +193,7 @@ cd backend
 | Small: default 22 km project, 200 m cells | 12 320 | 8 | 1.2–1.3 ms | 1.5–1.9 ms | **0.7× / 0.8×** (slower) |
 | Typical: same area, 50 m cells | 195 800 | 40 | 38–39 ms | 5.7–6.1 ms | **6.8× / 6.2×** |
 | Large: 50 km metro area, 100 m cells | 247 995 | 150 | 72–75 ms | 10.5–10.7 ms | **7.1× / 6.8×** |
+| Worst case: 2° × 2° project, 500 towers (capped to ~1.1 km cells) | 39 400 | 500 | 19.8 ms | 2.9 ms | **6.9×** (one run) |
 
 **What the numbers say**
 

@@ -51,7 +51,10 @@ class CoverageEngineBenchmarkTest {
                 // Same area at 50 m resolution with a dense plan
                 new Scenario("Typical (fine grid)", new Area(8.42, 76.84, 8.62, 77.04), 50, 250_000, 40),
                 // ~50 km square at 100 m, a big metro plan
-                new Scenario("Large (metro area)", new Area(8.30, 76.70, 8.75, 77.15), 100, 250_000, 150));
+                new Scenario("Large (metro area)", new Area(8.30, 76.70, 8.75, 77.15), 100, 250_000, 150),
+                // Worst case the API allows: the largest project (2° × 2°) with the most towers (500) and the
+                // production settings, where the 40 000-cell cap makes the cells ~1.1 km wide
+                new Scenario("Worst case (2° × 2°, 500 towers)", new Area(8.0, 76.0, 10.0, 78.0), 200, 40_000, 500));
 
         List<Measurement> measurements = new ArrayList<>();
         for (Scenario scenario : scenarios) {

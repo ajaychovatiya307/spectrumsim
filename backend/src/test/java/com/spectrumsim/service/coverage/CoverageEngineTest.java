@@ -10,6 +10,7 @@ import com.spectrumsim.service.coverage.CoverageModel.Area;
 import com.spectrumsim.service.coverage.CoverageModel.Cell;
 import com.spectrumsim.service.coverage.CoverageModel.Result;
 import com.spectrumsim.service.coverage.CoverageModel.TowerSource;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
@@ -82,6 +83,25 @@ class CoverageEngineTest {
             assertThat(result.totalCells()).isLessThanOrEqualTo(1_000);
             assertThat(result.totalCells()).isGreaterThan(900); // the cap is used well, not wasted
             assertThat(result.cellSizeMeters()).isGreaterThan(200);
+        }
+
+        @Test
+        void largestAllowedProjectWithMostTowersStaysWithinTheCellLimit() {
+            // The API allows at most 2° × 2° (ProjectRequest) and 500 towers (TowerService).
+            // Uncapped, 200 m cells would give ~1.2 million cells × 500 towers ≈ 615 million calculations.
+            Area largest = new Area(8.0, 76.0, 10.0, 78.0);
+            List<TowerSource> towers = new ArrayList<>();
+            for (int i = 0; i < 500; i++) {
+                towers.add(tower(TowerType.values()[i % 3], 8.0 + (i % 25) * 0.08, 76.0 + (i / 25) * 0.1));
+            }
+
+            Result result = engine.compute(largest, towers);
+
+            assertThat(result.totalCells()).isLessThanOrEqualTo(DEFAULTS.maxCells());
+            assertThat((long) result.totalCells() * towers.size()).isLessThanOrEqualTo(20_000_000L);
+            assertThat(result.cellSizeMeters()).isGreaterThan(1_000); // cells grew from 200 m to ~1.1 km
+            assertThat(result.strongCells() + result.weakCells() + result.deadZoneCells())
+                    .isEqualTo(result.totalCells());
         }
 
         @Test
@@ -326,6 +346,9 @@ class CoverageEngineTest {
                     .isInstanceOf(IllegalStateException.class);
             assertThatThrownBy(() -> new CoverageProperties(200, 0, 40, -85, -100))
                     .isInstanceOf(IllegalStateException.class);
+            // A typo like 40000000 must not silently remove the protection
+            assertThatThrownBy(() -> new CoverageProperties(200, 40_000_000, 40, -85, -100))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("between 1 and 1000000");
             assertThatThrownBy(() -> new CoverageProperties(200, 40_000, -1, -85, -100))
                     .isInstanceOf(IllegalStateException.class);
         }
