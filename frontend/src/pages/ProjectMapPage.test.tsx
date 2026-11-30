@@ -204,6 +204,25 @@ describe('ProjectMapPage', () => {
     expect(coverageMock.fetchCoverage).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps the page usable when the map crashes', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mapShouldCrash = true
+    projects.fetchProject.mockResolvedValue(PROJECT)
+    towers.fetchTowers.mockResolvedValue([tower(1)])
+    towers.fetchTowerTypes.mockResolvedValue([])
+
+    renderAt('/projects/7')
+
+    expect(await screen.findByText('The map could not be displayed')).toBeTruthy()
+    // The rest of the page still works
+    expect(screen.getByRole('button', { name: /Tower 1/ })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Coverage summary' })).toBeTruthy()
+
+    mapShouldCrash = false
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.getByTestId('map')).toBeTruthy()
+  })
+
   it('explains a missing project', async () => {
     projects.fetchProject.mockRejectedValue(httpError(404))
     towers.fetchTowers.mockRejectedValue(httpError(404))

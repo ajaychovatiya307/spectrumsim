@@ -60,3 +60,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Coverage heatmap on the project map (green strong, yellow weak, red dead zone) with a show/hide switch and a legend showing the configured thresholds.
 - Coverage summary panel next to the map: coverage % with strong/weak bar, dead zones (cells and km²), total cost in ₹ and towers per type, all from the coverage API.
 - Live coverage: the heatmap and summary recalculate automatically 500 ms after the last tower change, with a recalculating indicator on the map.
+- Error boundary around the project map: if the map crashes, a message with a retry button is shown and the rest of the page keeps working.

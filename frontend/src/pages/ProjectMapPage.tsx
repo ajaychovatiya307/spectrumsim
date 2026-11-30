@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Alert from '../components/Alert/Alert'
 import Button from '../components/Button/Button'
+import ErrorBoundary from '../components/ErrorBoundary/ErrorBoundary'
 import FullPageSpinner from '../components/FullPageSpinner/FullPageSpinner'
 import CoverageSummaryPanel from '../features/coverage/CoverageSummaryPanel'
 import { useCoverage } from '../features/coverage/useCoverage'
@@ -112,22 +113,37 @@ export default function ProjectMapPage() {
           />
         </aside>
         <div className="project-page__map">
-          <ProjectMap
-            key={project.id}
-            project={project}
-            towers={towers}
-            towerTypes={towerTypes}
-            onCreateTower={handleCreate}
-            onMoveTower={handleMove}
-            onDeleteTower={handleDelete}
-            selection={selection}
-            onSelectTower={(tower) => setSelection({ towerId: tower.id, source: 'map' })}
-            coverage={coverage.data}
-            recalculating={recalculating}
-          />
+          {/* If the map itself crashes, the rest of the page (summary, tower list) keeps working */}
+          <ErrorBoundary fallback={(_, reset) => <MapCrashed onRetry={reset} />}>
+            <ProjectMap
+              key={project.id}
+              project={project}
+              towers={towers}
+              towerTypes={towerTypes}
+              onCreateTower={handleCreate}
+              onMoveTower={handleMove}
+              onDeleteTower={handleDelete}
+              selection={selection}
+              onSelectTower={(tower) => setSelection({ towerId: tower.id, source: 'map' })}
+              coverage={coverage.data}
+              recalculating={recalculating}
+            />
+          </ErrorBoundary>
         </div>
       </div>
     </main>
+  )
+}
+
+function MapCrashed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <section className="map-crashed" role="alert">
+      <h2>The map could not be displayed</h2>
+      <p>
+        Your project and towers are safe. Try again, or reload the page if this keeps happening.
+      </p>
+      <Button onClick={onRetry}>Try again</Button>
+    </section>
   )
 }
 
