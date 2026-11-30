@@ -36,6 +36,8 @@ interface ProjectMapProps {
   onSelectTower: (tower: Tower) => void
   /** Latest coverage result; null until the first one has loaded. */
   coverage: Coverage | null
+  /** True while coverage is being recalculated after a change (the previous heatmap stays visible). */
+  recalculating?: boolean
 }
 
 export interface TowerSelection {
@@ -102,6 +104,7 @@ export default function ProjectMap({
   selection,
   onSelectTower,
   coverage,
+  recalculating = false,
 }: ProjectMapProps) {
   // Leaflet marker objects by tower id, so the list can open a tower's popup
   const markers = useRef(new Map<number, LeafletMarker>())
@@ -240,6 +243,13 @@ export default function ProjectMap({
           summary={coverage?.summary ?? null}
         />
       </div>
+
+      {recalculating && (
+        <div className="project-map__recalculating" role="status">
+          <span className="project-map__spinner" aria-hidden="true" />
+          Recalculating coverage…
+        </div>
+      )}
 
       {message && (
         <div className="project-map__message" role="status">
