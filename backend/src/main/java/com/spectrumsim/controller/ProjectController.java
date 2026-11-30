@@ -97,6 +97,21 @@ public class ProjectController {
         return projectService.update(user, id, request);
     }
 
+    @PostMapping("/{id}/duplicate")
+    @Operation(summary = "Copy a project and its towers as a new plan",
+            description = "Creates \"<name> – Plan B\" (or the next free letter) with all towers copied, "
+                    + "so alternatives can be compared without changing the original.")
+    @ApiResponse(responseCode = "201", description = "The new project")
+    @ApiResponse(responseCode = "403", description = "Project belongs to another user",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Project not found",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public ResponseEntity<ProjectResponse> duplicate(@AuthenticationPrincipal AuthenticatedUser user,
+                                                     @PathVariable Long id) {
+        ProjectResponse copy = projectService.duplicate(user, id);
+        return ResponseEntity.created(URI.create("/api/v1/projects/" + copy.id())).body(copy);
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete one of my projects (and its towers)")
     @ApiResponse(responseCode = "204", description = "Project deleted")

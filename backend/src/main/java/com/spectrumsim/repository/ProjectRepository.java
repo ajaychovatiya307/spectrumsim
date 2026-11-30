@@ -9,4 +9,6 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     /** One page of the projects owned by a user. */
     Page<Project> findAllByOwnerId(Long ownerId, Pageable pageable);
+
+    boolean existsByOwnerIdAndName(Long ownerId, String name);
 }

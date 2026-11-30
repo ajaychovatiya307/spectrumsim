@@ -3,6 +3,8 @@ package com.spectrumsim.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.matches;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -186,6 +188,46 @@ class ProjectServiceTest {
 
         assertThatThrownBy(() -> projectService.delete(OTHER, 10L)).isInstanceOf(ForbiddenException.class);
         verify(projectRepository, never()).delete(any());
+    }
+
+    @Test
+    void firstCopyIsPlanB() {
+        assertThat(projectService.nextPlanName(1L, "Trivandrum")).isEqualTo("Trivandrum – Plan B");
+    }
+
+    @Test
+    void takenLettersAreSkipped() {
+        when(projectRepository.existsByOwnerIdAndName(1L, "Trivandrum – Plan B")).thenReturn(true);
+        when(projectRepository.existsByOwnerIdAndName(1L, "Trivandrum – Plan C")).thenReturn(true);
+
+        assertThat(projectService.nextPlanName(1L, "Trivandrum")).isEqualTo("Trivandrum – Plan D");
+    }
+
+    @Test
+    void copyingAPlanContinuesTheLettersInsteadOfStackingSuffixes() {
+        assertThat(projectService.nextPlanName(1L, "Trivandrum – Plan B")).isEqualTo("Trivandrum – Plan C");
+    }
+
+    @Test
+    void longNamesAreShortenedToFitTheLimit() {
+        String name = projectService.nextPlanName(1L, "x".repeat(100));
+
+        assertThat(name).hasSize(100).endsWith(" – Plan B");
+    }
+
+    @Test
+    void afterPlanZNumberedCopiesAreUsed() {
+        when(projectRepository.existsByOwnerIdAndName(eq(1L), matches(".* – Plan [B-Z]"))).thenReturn(true);
+
+        assertThat(projectService.nextPlanName(1L, "Trivandrum")).isEqualTo("Trivandrum – copy 2");
+    }
+
+    @Test
+    void duplicateOfAnotherUsersProjectIsForbidden() {
+        when(projectRepository.findById(10L)).thenReturn(Optional.of(project(10, 1)));
+
+        assertThatThrownBy(() -> projectService.duplicate(OTHER, 10L)).isInstanceOf(ForbiddenException.class);
+        verify(projectRepository, never()).saveAndFlush(any());
     }
 
     private static ProjectTowerCount towerCount(Long projectId, long count) {
