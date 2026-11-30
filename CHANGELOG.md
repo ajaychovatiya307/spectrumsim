@@ -53,3 +53,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Coverage API `GET /api/v1/projects/{id}/coverage` (summary + grid cells), cached per project with Caffeine and evicted after any tower or project change.
 - Coverage responses are gzip-compressed and cell coordinates are rounded to 6 decimals (12 000-cell grid: 1.1 MB → 49 KB on the wire).
 - Coverage benchmark (sequential vs parallel, three grid sizes) with results documented in `docs/coverage-concepts.md`; skipped in normal builds.
+- Coverage engine runs in parallel only when the grid is big enough (cells × towers ≥ 200 000); small grids stay on one thread.

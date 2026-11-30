@@ -281,6 +281,23 @@ class CoverageEngineTest {
         }
 
         @Test
+        void runsInParallelOnlyWhenThereIsEnoughWork() {
+            // Default project: 12 320 cells x 8 towers ≈ 98 600 calculations → one thread is faster
+            assertThat(CoverageEngine.shouldRunInParallel(12_320, 8)).isFalse();
+            // Fine grid: 195 800 cells x 40 towers ≈ 7.8 million → parallel
+            assertThat(CoverageEngine.shouldRunInParallel(195_800, 40)).isTrue();
+            assertThat(CoverageEngine.shouldRunInParallel(200_000, 1)).isTrue();
+            assertThat(CoverageEngine.shouldRunInParallel(10_000, 0)).isFalse();
+        }
+
+        @Test
+        void automaticModeGivesTheSameResultAsBothExplicitModes() {
+            List<TowerSource> towers = List.of(tower(TowerType.FOUR_G_LTE, 8.49, 76.94));
+
+            assertThat(engine.compute(AREA, towers).cells()).isEqualTo(engine.compute(AREA, towers, true).cells());
+        }
+
+        @Test
         void thresholdsAreInclusive() {
             assertThat(engine.classify(-60)).isEqualTo(CoverageLevel.STRONG);
             assertThat(engine.classify(-85)).isEqualTo(CoverageLevel.STRONG);

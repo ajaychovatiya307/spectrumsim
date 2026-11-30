@@ -17,12 +17,19 @@ import org.springframework.stereotype.Service;
  *   <li>For every cell, compute the received signal from each tower within its range and keep the strongest.</li>
  *   <li>Classify the cell as STRONG, WEAK or NONE with the configured thresholds.</li>
  * </ol>
- * Cells are independent of each other, so they are computed in parallel on all CPU cores.
- * The engine is stateless and thread-safe.
+ * Cells are independent of each other, so big grids are computed in parallel on all CPU cores. Small ones run
+ * on one thread: splitting ~1 ms of work across cores costs more than it saves (measured in
+ * docs/coverage-concepts.md, section 7). The engine is stateless and thread-safe.
  */
 @Slf4j
 @Service
 public class CoverageEngine {
+
+    /**
+     * Minimum work (cells × towers) for which a parallel stream is worth it. Below it, the cost of splitting the
+     * work across threads and joining the results is larger than the work itself.
+     */
+    static final long PARALLEL_THRESHOLD = 200_000;
 
     private final CoverageProperties properties;
 
@@ -30,13 +37,18 @@ public class CoverageEngine {
         this.properties = properties;
     }
 
-    /** Computes coverage using all CPU cores. */
+    /** Computes coverage, in parallel when the grid is big enough to benefit. */
     public Result compute(Area area, List<TowerSource> towers) {
-        return compute(area, towers, true);
+        Grid grid = Grid.of(area, properties.cellSizeMeters(), properties.maxCells());
+        return compute(area, towers, shouldRunInParallel(grid.cellCount(), towers.size()));
+    }
+
+    static boolean shouldRunInParallel(int cells, int towers) {
+        return (long) cells * towers >= PARALLEL_THRESHOLD;
     }
 
     /**
-     * @param parallel true = parallel stream (normal use); false = single thread (benchmarks and comparison)
+     * @param parallel true = parallel stream; false = single thread (also used by tests and the benchmark)
      */
     public Result compute(Area area, List<TowerSource> towers, boolean parallel) {
         long start = System.nanoTime();

@@ -157,7 +157,7 @@ For each cell, the engine:
 
 **Cost of the work:** cells × towers. 12 320 cells × 8 towers ≈ 100 000 signal calculations, which takes a few milliseconds. To stay fast for large projects, the grid is capped (default **40 000 cells**): a bigger area automatically gets bigger cells, and the response reports the cell size actually used.
 
-**Parallel streams:** every cell is independent of the others, which is ideal for parallel work. The engine uses Java `IntStream.range(...).parallel()`, so all CPU cores share the cells. Section 7 measures how much faster that is.
+**Parallel streams:** every cell is independent of the others, which is ideal for parallel work. The engine uses Java `IntStream.range(...).parallel()`, so all CPU cores share the cells, but only when there is enough work (cells × towers ≥ 200 000). Section 7 shows why.
 
 ---
 
@@ -194,3 +194,5 @@ cd backend
 1. **Big grids:** about **7× faster** on 10 cores. That is not the ideal 10×, because some cores are "efficiency" cores, the threads have to be started and joined, and the results are collected into one list in order.
 2. **Small grids:** parallel is *slower*. About 100 000 signal calculations take ~1 ms on one core; handing that out to 10 threads and collecting the results costs more than it saves.
 3. **Either way it is fast:** even the large case takes 75 ms on a single core, and the result is cached (task 4.4), so it is computed once per change of the plan, not once per request.
+
+**What we changed because of it:** the engine now decides by itself. It runs in parallel only when *cells × towers ≥ 200 000* (the small scenario is ~98 600, the typical one ~7.8 million), and stays on one thread otherwise. The log line of every calculation says which mode was used. Interview takeaway: **parallel streams are not free; measure before and after.**
