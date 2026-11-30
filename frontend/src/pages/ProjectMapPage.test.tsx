@@ -130,15 +130,18 @@ function httpError(status: number) {
 }
 
 function renderAt(path: string) {
-  const router = createMemoryRouter(
+  router = createMemoryRouter(
     [
       { path: '/projects/:id', element: <ProjectMapPage /> },
       { path: '/projects', element: <p>Projects list</p> },
+      { path: '/compare', element: <p>Compare page</p> },
     ],
     { initialEntries: [path] },
   )
   return render(<RouterProvider router={router} />)
 }
+
+let router: ReturnType<typeof createMemoryRouter>
 
 describe('ProjectMapPage', () => {
   beforeEach(() => {
@@ -325,6 +328,24 @@ describe('ProjectMapPage', () => {
       await screen.findByText('No dead zones: the whole project area already has coverage.'),
     ).toBeTruthy()
     expect(screen.queryByText(/preview of/)).toBeNull()
+  })
+
+  it('duplicates the plan and opens the comparison of original and copy', async () => {
+    projects.fetchProject.mockResolvedValue(PROJECT)
+    towers.fetchTowers.mockResolvedValue([tower(1)])
+    towers.fetchTowerTypes.mockResolvedValue([])
+    projects.duplicateProject.mockResolvedValue({
+      ...PROJECT,
+      id: 12,
+      name: 'Trivandrum 5G – Plan B',
+    })
+
+    renderAt('/projects/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Duplicate as new plan' }))
+
+    expect(projects.duplicateProject).toHaveBeenCalledWith(7)
+    expect(await screen.findByText('Compare page')).toBeTruthy()
+    expect(router.state.location.search).toBe('?a=7&b=12')
   })
 
   it('keeps the page usable when the map crashes', async () => {

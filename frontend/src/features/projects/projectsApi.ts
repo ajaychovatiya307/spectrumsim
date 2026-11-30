@@ -31,3 +31,9 @@ export async function updateProject(id: number, data: ProjectRequest): Promise<P
 export async function deleteProject(id: number): Promise<void> {
   await httpClient.delete(`/projects/${id}`)
 }
+
+/** Copies the project and all its towers as "<name> – Plan B" (or the next free letter). */
+export async function duplicateProject(id: number): Promise<Project> {
+  const response = await httpClient.post<Project>(`/projects/${id}/duplicate`)
+  return response.data
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { toApiError } from '../api/apiError'
 import Alert from '../components/Alert/Alert'
 import Button from '../components/Button/Button'
@@ -10,6 +10,7 @@ import { useCoverage } from '../features/coverage/useCoverage'
 import ProjectMap, { type TowerSelection } from '../features/map/ProjectMap'
 import { useProjectMapData } from '../features/map/useProjectMapData'
 import { pluralize } from '../features/projects/format'
+import { duplicateProject } from '../features/projects/projectsApi'
 import { requestSuggestion } from '../features/suggest/suggestApi'
 import type { Suggestion } from '../features/suggest/types'
 import TowerListPanel from '../features/towers/TowerListPanel'
@@ -40,6 +41,22 @@ export default function ProjectMapPage() {
     setTowersRevision((revision) => revision + 1)
     // A proposal was computed for the old plan; after any change it would be misleading
     setSuggestion(null)
+  }
+
+  const navigate = useNavigate()
+  const [duplicating, setDuplicating] = useState(false)
+
+  // Copy this plan with all towers and open the comparison of the original and the copy
+  async function handleDuplicate() {
+    setDuplicating(true)
+    setSuggestNotice(null)
+    try {
+      const copy = await duplicateProject(projectId)
+      navigate(`/compare?a=${projectId}&b=${copy.id}`)
+    } catch (error) {
+      setSuggestNotice(toApiError(error).message)
+      setDuplicating(false)
+    }
   }
 
   async function handleSuggest() {
@@ -137,6 +154,15 @@ export default function ProjectMapPage() {
             {suggestNotice}
           </span>
         )}
+        <Button
+          variant="secondary"
+          onClick={handleDuplicate}
+          loading={duplicating}
+          loadingText="Copying…"
+          className="project-page__suggest"
+        >
+          Duplicate as new plan
+        </Button>
         <Button
           onClick={handleSuggest}
           loading={suggesting}
