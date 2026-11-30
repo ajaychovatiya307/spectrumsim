@@ -19,8 +19,16 @@ public class CoverageMapper {
                 result.strongCoveragePercent(), result.rows(), result.columns(),
                 Math.round(result.cellSizeMeters() * 10) / 10.0, result.calculationTimeMs(), calculatedAt);
         return new CoverageResponse(projectId, summary, result.cells().stream()
-                .map(cell -> new CellResponse(cell.latitude(), cell.longitude(), cell.signalDbm(), cell.level()))
+                .map(cell -> new CellResponse(round6(cell.latitude()), round6(cell.longitude()), cell.signalDbm(),
+                        cell.level()))
                 .toList());
     }
 
+    /**
+     * 6 decimal places ≈ 0.1 m, far finer than a grid cell. Full double precision (8.420909090909091) would
+     * only make the response bigger: a 12 000-cell grid shrinks by about a sixth (1.13 MB → 0.94 MB).
+     */
+    static double round6(double value) {
+        return Math.round(value * 1e6) / 1e6;
+    }
 }

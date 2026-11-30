@@ -32,6 +32,11 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # gzip JSON responses: coverage grids are large but very repetitive, so they shrink about 10x
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2KB
 
 app:
   # Filled in from pom.xml at build time (Spring Boot resource filtering)
