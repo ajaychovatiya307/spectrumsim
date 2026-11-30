@@ -1,3 +1,5 @@
+import type { TowerType } from '../towers/types'
+
 /** Shapes of GET /api/v1/projects/{id}/coverage (match the Java CoverageResponse). */
 
 export type CoverageLevel = 'STRONG' | 'WEAK' | 'NONE'
@@ -12,6 +14,8 @@ export interface CoverageCell {
 
 export interface CoverageSummary {
   towerCount: number
+  /** Every tower type, also with 0. */
+  towersByType: Record<TowerType, number>
   /** Indian rupees. */
   totalCost: number
   totalCells: number

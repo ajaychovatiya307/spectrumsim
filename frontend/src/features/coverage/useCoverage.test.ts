@@ -13,6 +13,7 @@ function coverage(percent: number): Coverage {
     projectId: 7,
     summary: {
       towerCount: 1,
+      towersByType: { FIVE_G_MMWAVE: 0, FIVE_G_MIDBAND: 1, FOUR_G_LTE: 0 },
       totalCost: 3500000,
       totalCells: 4,
       strongCells: 1,

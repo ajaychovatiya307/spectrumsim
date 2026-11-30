@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import Alert from '../components/Alert/Alert'
 import Button from '../components/Button/Button'
 import FullPageSpinner from '../components/FullPageSpinner/FullPageSpinner'
+import CoverageSummaryPanel from '../features/coverage/CoverageSummaryPanel'
 import { useCoverage } from '../features/coverage/useCoverage'
 import ProjectMap, { type TowerSelection } from '../features/map/ProjectMap'
 import { useProjectMapData } from '../features/map/useProjectMapData'
@@ -83,11 +84,19 @@ export default function ProjectMapPage() {
         <span className="project-page__meta">{pluralize(towers.length, 'tower')}</span>
       </header>
       <div className="project-page__body">
-        <TowerListPanel
-          towers={towers}
-          selectedTowerId={selection?.towerId ?? null}
-          onSelect={(tower) => setSelection({ towerId: tower.id, source: 'list' })}
-        />
+        <aside className="project-page__sidebar" aria-label="Plan">
+          <CoverageSummaryPanel
+            project={project}
+            coverage={coverage.data}
+            loading={coverage.loading}
+            error={coverage.error}
+          />
+          <TowerListPanel
+            towers={towers}
+            selectedTowerId={selection?.towerId ?? null}
+            onSelect={(tower) => setSelection({ towerId: tower.id, source: 'list' })}
+          />
+        </aside>
         <div className="project-page__map">
           <ProjectMap
             key={project.id}
