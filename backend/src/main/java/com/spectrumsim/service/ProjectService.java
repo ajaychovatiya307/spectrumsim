@@ -1,5 +1,6 @@
 package com.spectrumsim.service;
 
+import com.spectrumsim.config.CacheConfig;
 import com.spectrumsim.dto.AuthenticatedUser;
 import com.spectrumsim.dto.PageResponse;
 import com.spectrumsim.dto.ProjectRequest;
@@ -18,12 +19,14 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Create, read, update and delete projects. A user can only see and change their own projects:
  * a project that exists but belongs to someone else gives 403, one that does not exist gives 404.
+ * Updating or deleting a project evicts its cached coverage.
  */
 @Slf4j
 @Service
@@ -72,6 +75,7 @@ public class ProjectService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.COVERAGE, key = "#projectId")
     public ProjectResponse update(AuthenticatedUser user, Long projectId, ProjectRequest request) {
         Project project = getOwnedProject(user, projectId);
         long towersOutside = towerRepository.countOutsideArea(projectId,
@@ -86,6 +90,7 @@ public class ProjectService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.COVERAGE, key = "#projectId")
     public void delete(AuthenticatedUser user, Long projectId) {
         projectRepository.delete(getOwnedProject(user, projectId));
         log.info("User id={} deleted project id={}", user.id(), projectId);

@@ -48,3 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project map page (`/projects/:id`): map fitted to the project area, area outline, a marker per tower coloured by type, legend; clear not-found / no-access states.
 - Edit towers on the map: click inside the area to add (name + type), drag a marker to move (snaps back if not allowed), delete from the marker popup.
 - Tower side panel: plan summary (count, total cost in ₹, towers per type) and a tower list; choosing a tower flies the map to it, clicking a marker highlights its row.
+- Geo and signal utilities: Haversine distance, Free Space Path Loss, received signal strength.
+- Coverage engine: grid over the project area, strongest received signal per cell (FSPL + antenna gain + environment loss, range cut-off), STRONG/WEAK/NONE classification, parallel computation, summary with coverage % and dead zones; all settings in `app.coverage`.
+- Coverage API `GET /api/v1/projects/{id}/coverage` (summary + grid cells), cached per project with Caffeine and evicted after any tower or project change.
+- Coverage responses are gzip-compressed and cell coordinates are rounded to 6 decimals (12 000-cell grid: 1.1 MB → 49 KB on the wire).
+- Coverage benchmark (sequential vs parallel, three grid sizes) with results documented in `docs/coverage-concepts.md`; skipped in normal builds.
+- Coverage engine runs in parallel only when the grid is big enough (cells × towers ≥ 200 000); small grids stay on one thread.
+- Coverage cache is bounded by total grid cells (a memory budget, default 500 000 cells ≈ 29 MB) with a configurable expiry (`app.cache.coverage`).
+- Concurrent coverage requests for the same uncached project share one calculation (no cache stampede).
