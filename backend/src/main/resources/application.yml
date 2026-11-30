@@ -59,6 +59,13 @@ app:
     # Received power thresholds: >= strong → STRONG, >= weak → WEAK, otherwise NONE (dead zone)
     strong-threshold-dbm: -85
     weak-threshold-dbm: -100
+  cache:
+    coverage:
+      # Memory budget in grid cells across all cached projects (~57 bytes per cell → 500 000 ≈ 29 MB).
+      # Must be at least app.coverage.max-cells so the largest grid can be cached.
+      max-cells: 500000
+      # Safety net: results are evicted on every change anyway
+      expire-after-write: 1h
   rate-limit:
     auth:
       # Per client IP and per endpoint (register / login / refresh): 10 requests, refilled over 1 minute
