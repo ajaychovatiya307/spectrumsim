@@ -68,6 +68,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- ===== Caching (Spring Cache abstraction; Caffeine is the in-memory store) ===== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+
         <!-- ===== Rate limiting: token buckets (Bucket4j) kept in a bounded in-memory cache (Caffeine) ===== -->
         <dependency>
             <groupId>com.bucket4j</groupId>

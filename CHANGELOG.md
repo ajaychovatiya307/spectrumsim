@@ -50,3 +50,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tower side panel: plan summary (count, total cost in ₹, towers per type) and a tower list; choosing a tower flies the map to it, clicking a marker highlights its row.
 - Geo and signal utilities: Haversine distance, Free Space Path Loss, received signal strength.
 - Coverage engine: grid over the project area, strongest received signal per cell (FSPL + antenna gain + environment loss, range cut-off), STRONG/WEAK/NONE classification, parallel computation, summary with coverage % and dead zones; all settings in `app.coverage`.
+- Coverage API `GET /api/v1/projects/{id}/coverage` (summary + grid cells), cached per project with Caffeine and evicted after any tower or project change.

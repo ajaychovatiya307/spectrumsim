@@ -1,5 +1,6 @@
 package com.spectrumsim.service;
 
+import com.spectrumsim.config.CacheConfig;
 import com.spectrumsim.dto.AuthenticatedUser;
 import com.spectrumsim.dto.TowerRequest;
 import com.spectrumsim.dto.TowerResponse;
@@ -12,12 +13,14 @@ import com.spectrumsim.mapper.TowerMapper;
 import com.spectrumsim.repository.TowerRepository;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Towers of a project. Access follows the project: only its owner may read or change its towers.
  * Towers must lie inside the project area.
+ * Every change evicts the project's cached coverage, so the next coverage request recalculates it.
  */
 @Slf4j
 @Service
@@ -52,6 +55,7 @@ public class TowerService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.COVERAGE, key = "#projectId")
     public TowerResponse create(AuthenticatedUser user, Long projectId, TowerRequest request) {
         Project project = projectService.getOwnedProject(user, projectId);
         if (towerRepository.countByProjectId(projectId) >= MAX_TOWERS_PER_PROJECT) {
@@ -65,6 +69,7 @@ public class TowerService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.COVERAGE, key = "#projectId")
     public TowerResponse update(AuthenticatedUser user, Long projectId, Long towerId, TowerRequest request) {
         Project project = projectService.getOwnedProject(user, projectId);
         Tower tower = findInProject(towerId, projectId);
@@ -75,6 +80,7 @@ public class TowerService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.COVERAGE, key = "#projectId")
     public void delete(AuthenticatedUser user, Long projectId, Long towerId) {
         projectService.getOwnedProject(user, projectId);
         towerRepository.delete(findInProject(towerId, projectId));
