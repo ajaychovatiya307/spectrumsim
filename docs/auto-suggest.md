@@ -143,6 +143,12 @@ A **greedy algorithm** makes the best choice for *this* step only and never revi
 
 **Cons:** greedy is not always optimal for several towers together. Example: one LTE tower in the middle of two dead zones is the best *single* choice. But two mid-band towers, one in each zone, might cover both zones completely for a lower total cost. Greedy cannot see that, because it never plans two steps ahead. Finding the truly best set of towers is a hard optimisation problem (related to the *set cover* problem), and exact solutions grow too slow for real projects. Greedy is the standard practical answer: for set cover it is known to stay within a small factor of the best possible answer.
 
+### Limits to know
+
+- **The model does not know land from water.** The sea inside a coastal project, a lake or a forest reserve is simply "dead zone", so the biggest gap can be in the water and the suggestion can land there. (This happens with the default Trivandrum area, which includes part of the Arabian Sea.) Suggestions are proposals for a planner to review, never automatic decisions. Real tools fix this with land-use and terrain data, or by letting planners draw "no-build" zones that are left out of the dead-zone search and the candidate positions.
+- Only coverage counts. Capacity (how many users a tower serves), interference and site availability are not modelled.
+- Greedy plans one tower at a time (see "Why greedy?" above).
+
 ### What the API returns
 
 `POST /api/v1/projects/{id}/suggest` does **not** create a tower. It returns a proposal:
