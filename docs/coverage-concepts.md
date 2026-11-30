@@ -172,4 +172,25 @@ For each cell, the engine:
 
 ## 7. Performance: sequential vs parallel
 
-Measured with `CoverageEngineBenchmarkTest` (task 4.5). The results are added below.
+Measured with `CoverageEngineBenchmarkTest`:
+
+```bash
+cd backend
+./mvnw test -Dgroups=benchmark -Dsurefire.excludedGroups= -Dtest=CoverageEngineBenchmarkTest
+```
+
+**Method:** the same random but fixed plan (seed 42, towers of all three types) for both modes; 3 warm-up runs so the JIT compiler has optimised the code; then the **median of 7** timed runs, alternating which mode goes first. Before timing, the test checks that both modes produce exactly the same grid. The benchmark is tagged `benchmark` and skipped in normal builds, because timings on shared CI machines are noisy and should never fail a build.
+
+**Machine:** Apple M5 laptop, 10 CPU cores, Java 25 (Temurin), macOS. Two separate runs:
+
+| Scenario | Cells | Towers | Sequential | Parallel | Speed-up (run 1 / run 2) |
+|---|---:|---:|---:|---:|---:|
+| Small: default 22 km project, 200 m cells | 12 320 | 8 | 1.2–1.3 ms | 1.5–1.9 ms | **0.7× / 0.8×** (slower) |
+| Typical: same area, 50 m cells | 195 800 | 40 | 38–39 ms | 5.7–6.1 ms | **6.8× / 6.2×** |
+| Large: 50 km metro area, 100 m cells | 247 995 | 150 | 72–75 ms | 10.5–10.7 ms | **7.1× / 6.8×** |
+
+**What the numbers say**
+
+1. **Big grids:** about **7× faster** on 10 cores. That is not the ideal 10×, because some cores are "efficiency" cores, the threads have to be started and joined, and the results are collected into one list in order.
+2. **Small grids:** parallel is *slower*. About 100 000 signal calculations take ~1 ms on one core; handing that out to 10 threads and collecting the results costs more than it saves.
+3. **Either way it is fast:** even the large case takes 75 ms on a single core, and the result is cached (task 4.4), so it is computed once per change of the plan, not once per request.

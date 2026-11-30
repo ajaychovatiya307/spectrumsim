@@ -24,6 +24,8 @@
         <jacoco.version>0.8.16</jacoco.version>
         <!-- Minimum line coverage of the service layer; the build fails below it -->
         <jacoco.service.line-coverage.minimum>0.70</jacoco.service.line-coverage.minimum>
+        <!-- Test tags skipped in normal builds; run them with -Dgroups=benchmark -Dsurefire.excludedGroups= -->
+        <surefire.excludedGroups>benchmark</surefire.excludedGroups>
     </properties>
 
     <dependencies>
@@ -211,6 +213,8 @@
                         itself at runtime, and future JDKs will block it. @{argLine} keeps the JaCoCo agent.
                     -->
                     <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+                    <!-- Benchmarks measure time, which is noisy on shared CI machines: never part of a normal build -->
+                    <excludedGroups>${surefire.excludedGroups}</excludedGroups>
                 </configuration>
             </plugin>
             <plugin>

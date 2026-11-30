@@ -52,3 +52,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Coverage engine: grid over the project area, strongest received signal per cell (FSPL + antenna gain + environment loss, range cut-off), STRONG/WEAK/NONE classification, parallel computation, summary with coverage % and dead zones; all settings in `app.coverage`.
 - Coverage API `GET /api/v1/projects/{id}/coverage` (summary + grid cells), cached per project with Caffeine and evicted after any tower or project change.
 - Coverage responses are gzip-compressed and cell coordinates are rounded to 6 decimals (12 000-cell grid: 1.1 MB → 49 KB on the wire).
+- Coverage benchmark (sequential vs parallel, three grid sizes) with results documented in `docs/coverage-concepts.md`; skipped in normal builds.
