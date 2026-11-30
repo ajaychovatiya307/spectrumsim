@@ -25,6 +25,8 @@ function coverage(percent: number): Coverage {
       cellSizeMeters: 200,
       calculationTimeMs: 1,
       calculatedAt: '2026-12-01T10:00:00Z',
+      strongThresholdDbm: -85,
+      weakThresholdDbm: -100,
     },
     cells: [],
   }

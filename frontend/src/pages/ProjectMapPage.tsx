@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import Alert from '../components/Alert/Alert'
 import Button from '../components/Button/Button'
 import FullPageSpinner from '../components/FullPageSpinner/FullPageSpinner'
+import { useCoverage } from '../features/coverage/useCoverage'
 import ProjectMap, { type TowerSelection } from '../features/map/ProjectMap'
 import { useProjectMapData } from '../features/map/useProjectMapData'
 import { pluralize } from '../features/projects/format'
@@ -16,6 +17,7 @@ export default function ProjectMapPage() {
   const projectId = Number(params.id)
   const { state, reload, setTowers } = useProjectMapData(projectId)
   const [selection, setSelection] = useState<TowerSelection | null>(null)
+  const coverage = useCoverage(projectId)
 
   // Each change is saved first; the list is updated from the server's answer (no full reload)
   async function handleCreate(request: TowerRequest) {
@@ -97,6 +99,7 @@ export default function ProjectMapPage() {
             onDeleteTower={handleDelete}
             selection={selection}
             onSelectTower={(tower) => setSelection({ towerId: tower.id, source: 'map' })}
+            coverage={coverage.data}
           />
         </div>
       </div>

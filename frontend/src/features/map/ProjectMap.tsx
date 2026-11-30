@@ -13,6 +13,9 @@ import {
   useMapEvents,
 } from 'react-leaflet'
 import { toApiError } from '../../api/apiError'
+import CoverageHeatmap from '../coverage/CoverageHeatmap'
+import CoverageLegend from '../coverage/CoverageLegend'
+import type { Coverage } from '../coverage/types'
 import type { Project } from '../projects/types'
 import NewTowerForm from '../towers/NewTowerForm'
 import TowerDetails from '../towers/TowerDetails'
@@ -31,6 +34,8 @@ interface ProjectMapProps {
   /** The highlighted tower and where it was chosen ("list" makes the map fly to it). */
   selection: TowerSelection | null
   onSelectTower: (tower: Tower) => void
+  /** Latest coverage result; null until the first one has loaded. */
+  coverage: Coverage | null
 }
 
 export interface TowerSelection {
@@ -96,11 +101,13 @@ export default function ProjectMap({
   onDeleteTower,
   selection,
   onSelectTower,
+  coverage,
 }: ProjectMapProps) {
   // Leaflet marker objects by tower id, so the list can open a tower's popup
   const markers = useRef(new Map<number, LeafletMarker>())
   const [draft, setDraft] = useState<{ lat: number; lng: number } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [showCoverage, setShowCoverage] = useState(true)
 
   // Hide the message after a few seconds
   useEffect(() => {
@@ -161,6 +168,7 @@ export default function ProjectMap({
           pathOptions={{ color: '#102a43', weight: 2, dashArray: '8 6', fillOpacity: 0.04 }}
           interactive={false}
         />
+        {coverage && showCoverage && <CoverageHeatmap coverage={coverage} />}
         <MapClickHandler onClick={handleMapClick} />
         <FocusSelectedTower selection={selection} towers={towers} markers={markers} />
 
@@ -214,17 +222,24 @@ export default function ProjectMap({
         <ScaleControl position="bottomleft" imperial={false} />
       </MapContainer>
 
-      <aside className="project-map__legend" aria-label="Tower types">
-        {TOWER_TYPES.map((type) => (
-          <div key={type} className="project-map__legend-item">
-            <span
-              className="tower-dot"
-              style={{ ['--tower-color' as string]: TOWER_STYLES[type].color }}
-            />
-            {TOWER_STYLES[type].label}
-          </div>
-        ))}
-      </aside>
+      <div className="project-map__overlays">
+        <aside className="project-map__legend" aria-label="Tower types">
+          {TOWER_TYPES.map((type) => (
+            <div key={type} className="project-map__legend-item">
+              <span
+                className="tower-dot"
+                style={{ ['--tower-color' as string]: TOWER_STYLES[type].color }}
+              />
+              {TOWER_STYLES[type].label}
+            </div>
+          ))}
+        </aside>
+        <CoverageLegend
+          visible={showCoverage}
+          onToggle={setShowCoverage}
+          summary={coverage?.summary ?? null}
+        />
+      </div>
 
       {message && (
         <div className="project-map__message" role="status">

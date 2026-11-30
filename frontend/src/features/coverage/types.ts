@@ -27,6 +27,10 @@ export interface CoverageSummary {
   cellSizeMeters: number
   calculationTimeMs: number
   calculatedAt: string
+  /** Received power at or above this is STRONG (dBm). */
+  strongThresholdDbm: number
+  /** Received power at or above this is WEAK; below is NONE (dBm). */
+  weakThresholdDbm: number
 }
 
 export interface Coverage {
