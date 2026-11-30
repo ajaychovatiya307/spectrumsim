@@ -16,9 +16,12 @@ export default function Navbar({ children }: NavbarProps) {
           <img src="/favicon.svg" alt="" width={24} height={24} className="navbar__logo" />
           SpectrumSim
         </Link>
-        <nav aria-label="Main">
+        <nav aria-label="Main" className="navbar__nav">
           <NavLink to="/projects" className="navbar__link">
             Projects
+          </NavLink>
+          <NavLink to="/compare" className="navbar__link">
+            Compare
           </NavLink>
         </nav>
       </div>

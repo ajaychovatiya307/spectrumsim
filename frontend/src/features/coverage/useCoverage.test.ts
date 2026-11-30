@@ -126,4 +126,11 @@ describe('useCoverage', () => {
     expect(result.current.data?.summary.coveragePercent).toBe(40)
     expect(result.current.loading).toBe(false)
   })
+
+  it('loads nothing while no project is selected', () => {
+    const { result } = renderHook(() => useCoverage(null))
+
+    expect(result.current).toEqual({ data: null, loading: false, error: null })
+    expect(api.fetchCoverage).not.toHaveBeenCalled()
+  })
 })

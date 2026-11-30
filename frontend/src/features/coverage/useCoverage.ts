@@ -16,14 +16,16 @@ export interface CoverageState {
  * Loads the coverage of a project.
  * Change `revision` (e.g. after a tower was added) to load it again; an older request still in flight is
  * cancelled, so a slow, outdated answer can never overwrite a newer one.
+ * Pass `null` when no project is selected yet: nothing is loaded (hooks cannot be called conditionally).
  */
-export function useCoverage(projectId: number, revision = 0): CoverageState {
+export function useCoverage(projectId: number | null, revision = 0): CoverageState {
   const [state, setState] = useState<CoverageState>({ data: null, loading: true, error: null })
   // Which request the current state belongs to; a change means "loading" without an extra state update
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const requestKey = `${projectId}:${revision}`
 
   useEffect(() => {
+    if (projectId === null) return
     const controller = new AbortController()
     fetchCoverage(projectId, controller.signal)
       .then((data) => {
@@ -40,6 +42,9 @@ export function useCoverage(projectId: number, revision = 0): CoverageState {
     return () => controller.abort()
   }, [projectId, requestKey])
 
+  if (projectId === null) {
+    return { data: null, loading: false, error: null }
+  }
   // A new request is pending until its own answer arrives
   return loadedKey === requestKey ? state : { ...state, loading: true }
 }
