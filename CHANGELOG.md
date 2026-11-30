@@ -63,3 +63,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Error boundary around the project map: if the map crashes, a message with a retry button is shown and the rest of the page keeps working.
 - Dead-zone detection: connected NONE regions found with breadth-first search; largest zone with size, area, centre and bounding box.
 - Tower suggestion API `POST /api/v1/projects/{id}/suggest`: proposes the tower with the most new coverage per rupee for the largest dead zone, with coverage before/after and added cost; nothing is created until accepted.
+- "Suggest tower" on the project map: dashed preview of the proposed tower with its range, coverage before/after and cost; Accept creates it (coverage updates), Dismiss discards it.

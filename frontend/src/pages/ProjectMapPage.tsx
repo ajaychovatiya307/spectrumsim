@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { toApiError } from '../api/apiError'
 import Alert from '../components/Alert/Alert'
 import Button from '../components/Button/Button'
 import ErrorBoundary from '../components/ErrorBoundary/ErrorBoundary'
@@ -9,6 +10,8 @@ import { useCoverage } from '../features/coverage/useCoverage'
 import ProjectMap, { type TowerSelection } from '../features/map/ProjectMap'
 import { useProjectMapData } from '../features/map/useProjectMapData'
 import { pluralize } from '../features/projects/format'
+import { requestSuggestion } from '../features/suggest/suggestApi'
+import type { Suggestion } from '../features/suggest/types'
 import TowerListPanel from '../features/towers/TowerListPanel'
 import { createTower, deleteTower, updateTower } from '../features/towers/towersApi'
 import type { Tower, TowerRequest } from '../features/towers/types'
@@ -30,7 +33,39 @@ export default function ProjectMapPage() {
   const coverage = useCoverage(projectId, coverageRevision)
   // Show "recalculating" right away, also while the debounce is still waiting
   const recalculating = coverage.loading || coverageRevision !== towersRevision
-  const towersChanged = () => setTowersRevision((revision) => revision + 1)
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null)
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggestNotice, setSuggestNotice] = useState<string | null>(null)
+  const towersChanged = () => {
+    setTowersRevision((revision) => revision + 1)
+    // A proposal was computed for the old plan; after any change it would be misleading
+    setSuggestion(null)
+  }
+
+  async function handleSuggest() {
+    setSuggesting(true)
+    setSuggestNotice(null)
+    try {
+      const result = await requestSuggestion(projectId)
+      if (result.found) {
+        setSuggestion(result)
+      } else {
+        setSuggestion(null)
+        setSuggestNotice(result.message)
+      }
+    } catch (error) {
+      setSuggestNotice(toApiError(error).message)
+    } finally {
+      setSuggesting(false)
+    }
+  }
+
+  // Accept = create the proposed tower like any other; coverage then recalculates as usual
+  async function handleAcceptSuggestion() {
+    if (suggestion?.tower) {
+      await handleCreate(suggestion.tower)
+    }
+  }
 
   // Each change is saved first; the list is updated from the server's answer (no full reload)
   async function handleCreate(request: TowerRequest) {
@@ -97,6 +132,19 @@ export default function ProjectMapPage() {
           Click inside the dashed area to add a tower · drag a marker to move it
         </span>
         <span className="project-page__meta">{pluralize(towers.length, 'tower')}</span>
+        {suggestNotice && (
+          <span className="project-page__notice" role="status">
+            {suggestNotice}
+          </span>
+        )}
+        <Button
+          onClick={handleSuggest}
+          loading={suggesting}
+          loadingText="Finding the best spot…"
+          className="project-page__suggest"
+        >
+          Suggest tower
+        </Button>
       </header>
       <div className="project-page__body">
         <aside className="project-page__sidebar" aria-label="Plan">
@@ -127,6 +175,9 @@ export default function ProjectMapPage() {
               onSelectTower={(tower) => setSelection({ towerId: tower.id, source: 'map' })}
               coverage={coverage.data}
               recalculating={recalculating}
+              suggestion={suggestion}
+              onAcceptSuggestion={handleAcceptSuggestion}
+              onDismissSuggestion={() => setSuggestion(null)}
             />
           </ErrorBoundary>
         </div>

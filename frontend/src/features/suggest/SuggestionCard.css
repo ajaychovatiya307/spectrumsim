@@ -1,0 +1,95 @@
+.suggestion-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 15rem;
+  font:
+    0.875rem/1.4 system-ui,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--color-text);
+}
+
+.suggestion-card__eyebrow {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.suggestion-card__title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.suggestion-card__coverage {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.suggestion-card__gain {
+  margin-left: auto;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.suggestion-card__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.75rem;
+  margin: 0;
+}
+
+.suggestion-card__facts dt {
+  color: var(--color-muted);
+}
+
+.suggestion-card__facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.suggestion-card__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.suggestion-card__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+}
+
+.suggestion-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.suggestion-card__actions .button {
+  min-height: 2rem;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.8125rem;
+}
+
+/* Dashed "preview" marker for the suggested tower */
+.tower-marker--suggested {
+  border: 2px dashed var(--tower-color);
+  background: rgb(255 255 255 / 85%);
+  color: var(--tower-color);
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 60%);
+}
