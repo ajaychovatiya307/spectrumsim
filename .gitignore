@@ -1,5 +1,8 @@
+# Build output is ignored only where it is produced (anchored with a leading "/"), so a source
+# folder or Java package that happens to be called "build" or "coverage" is never ignored by accident.
+
 # ===== Java / Maven =====
-target/
+/backend/target/
 *.class
 *.jar
 *.war
@@ -9,9 +12,9 @@ hs_err_pid*
 
 # ===== Node / frontend =====
 node_modules/
-dist/
-build/
-coverage/
+/frontend/dist/
+/frontend/build/
+/frontend/coverage/
 .vite/
 npm-debug.log*
 yarn-debug.log*
