@@ -15,8 +15,15 @@ import com.jayway.jsonpath.JsonPath;
 import com.spectrumsim.TestcontainersConfiguration;
 import com.spectrumsim.repository.UserRepository;
 import com.spectrumsim.service.JwtService;
+import com.spectrumsim.service.coverage.CoverageCalculator;
 import com.spectrumsim.support.TestUsers;
 import com.spectrumsim.support.TestUsers.TestUser;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +54,8 @@ class CoverageControllerIntegrationTest {
     private UserRepository userRepository;
     @Autowired
     private JwtService jwtService;
+    @Autowired
+    private CoverageCalculator coverageCalculator;
 
     private TestUser owner;
     private TestUser otherUser;
@@ -196,6 +205,31 @@ class CoverageControllerIntegrationTest {
 
         getCoverage(owner).andExpect(status().isOk());
         assertThat(count(output.getOut(), "Coverage cache hit for project id=" + projectId)).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentRequestsForAnUncachedProjectCalculateOnlyOnce(CapturedOutput output) throws Exception {
+        for (int i = 0; i < 10; i++) {
+            addTower("T" + i, 8.475 + i * 0.005, 76.925 + i * 0.005, "FOUR_G_LTE");
+        }
+        int threads = 16;
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Object>> results = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
+            for (int i = 0; i < threads; i++) {
+                results.add(pool.submit(() -> {
+                    start.await(); // all threads ask at the same moment
+                    return coverageCalculator.calculate(projectId);
+                }));
+            }
+            start.countDown();
+            for (Future<Object> result : results) {
+                assertThat(result.get()).isNotNull();
+            }
+        }
+
+        // Without sync=true every waiting thread would compute the same grid itself (a "cache stampede")
+        assertThat(count(output.getOut(), "Coverage cache miss for project id=" + projectId)).isEqualTo(1);
     }
 
     @Test

@@ -173,6 +173,18 @@ For each cell, the engine:
 - Interference between towers (SINR) and network load are not modelled.
 - The model is deliberately simple, explainable and fast, which is right for comparing *plans*, not for certifying a network.
 
+**Known limitation – shared thread pool for parallel calculations**
+
+Parallel streams run on Java's single **common ForkJoinPool** (one worker per CPU core, minus one), shared by everything in the JVM that uses parallel streams. In plain words: if two users trigger a *large* calculation at the same moment, they take turns on the same CPU cores instead of each getting all of them.
+
+Why this is acceptable here:
+- **Nothing blocks or deadlocks.** The thread that started a calculation also works on it, so a request never waits idly on another request.
+- **The coverage engine is the only user** of the common pool in this application.
+- **The work is small and bounded:** at most ~20 million signal calculations (20 ms on one thread), small grids skip the pool entirely, and results are cached.
+- **The same project is never computed twice at once:** concurrent requests for an uncached project wait for one shared calculation (`@Cacheable(sync = true)`) instead of all computing the same grid.
+
+If calculations became much heavier (finer grids, terrain models), the next step would be a dedicated, size-limited executor for coverage jobs, or running them as background jobs with a queue. Running a parallel stream inside a custom `ForkJoinPool` also works, but it relies on undocumented JDK behaviour, so it is not used here.
+
 ---
 
 ## 7. Performance: sequential vs parallel

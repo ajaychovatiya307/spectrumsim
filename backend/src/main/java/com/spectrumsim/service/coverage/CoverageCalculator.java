@@ -44,7 +44,9 @@ public class CoverageCalculator {
         this.clock = clock;
     }
 
-    @Cacheable(cacheNames = CacheConfig.COVERAGE, key = "#projectId")
+    // sync = true: if several requests miss the cache for the same project at the same time, only one
+    // calculates; the others wait for its result instead of each computing the same grid ("cache stampede")
+    @Cacheable(cacheNames = CacheConfig.COVERAGE, key = "#projectId", sync = true)
     @Transactional(readOnly = true)
     public CoverageResponse calculate(Long projectId) {
         log.info("Coverage cache miss for project id={}: calculating", projectId);
