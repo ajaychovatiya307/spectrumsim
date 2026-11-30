@@ -56,3 +56,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Coverage engine runs in parallel only when the grid is big enough (cells × towers ≥ 200 000); small grids stay on one thread.
 - Coverage cache is bounded by total grid cells (a memory budget, default 500 000 cells ≈ 29 MB) with a configurable expiry (`app.cache.coverage`).
 - Concurrent coverage requests for the same uncached project share one calculation (no cache stampede).
+- Frontend coverage client and `useCoverage` hook (loading/error state, keeps the previous result while reloading, ignores outdated answers).
