@@ -25,10 +25,13 @@ public record CoverageResponse(Long projectId, Summary summary, List<CellRespons
      * @param cellSizeMeters        cell size actually used
      * @param calculationTimeMs     how long the calculation took
      * @param calculatedAt          when it was calculated (older than "now" when served from the cache)
+     * @param strongThresholdDbm    received power at or above this counts as STRONG (for legends)
+     * @param weakThresholdDbm      received power at or above this counts as WEAK; below is NONE
      */
     public record Summary(int towerCount, BigDecimal totalCost, int totalCells, int strongCells, int weakCells,
                           int deadZoneCells, double coveragePercent, double strongCoveragePercent, int rows,
-                          int columns, double cellSizeMeters, long calculationTimeMs, Instant calculatedAt) {
+                          int columns, double cellSizeMeters, long calculationTimeMs, Instant calculatedAt,
+                          double strongThresholdDbm, double weakThresholdDbm) {
     }
 
     /**

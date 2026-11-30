@@ -1,5 +1,6 @@
 package com.spectrumsim.mapper;
 
+import com.spectrumsim.config.CoverageProperties;
 import com.spectrumsim.dto.CoverageResponse;
 import com.spectrumsim.dto.CoverageResponse.CellResponse;
 import com.spectrumsim.dto.CoverageResponse.Summary;
@@ -12,12 +13,19 @@ import org.springframework.stereotype.Component;
 @Component
 public class CoverageMapper {
 
+    private final CoverageProperties coverageProperties;
+
+    public CoverageMapper(CoverageProperties coverageProperties) {
+        this.coverageProperties = coverageProperties;
+    }
+
     public CoverageResponse toResponse(Long projectId, Result result, int towerCount, BigDecimal totalCost,
                                        Instant calculatedAt) {
         Summary summary = new Summary(towerCount, totalCost, result.totalCells(), result.strongCells(),
                 result.weakCells(), result.deadZoneCells(), result.coveragePercent(),
                 result.strongCoveragePercent(), result.rows(), result.columns(),
-                Math.round(result.cellSizeMeters() * 10) / 10.0, result.calculationTimeMs(), calculatedAt);
+                Math.round(result.cellSizeMeters() * 10) / 10.0, result.calculationTimeMs(), calculatedAt,
+                coverageProperties.strongThresholdDbm(), coverageProperties.weakThresholdDbm());
         return new CoverageResponse(projectId, summary, result.cells().stream()
                 .map(cell -> new CellResponse(round6(cell.latitude()), round6(cell.longitude()), cell.signalDbm(),
                         cell.level()))

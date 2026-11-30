@@ -132,6 +132,8 @@ class CoverageControllerIntegrationTest {
                 .andExpect(jsonPath("$.summary.cellSizeMeters").value(200.0))
                 .andExpect(jsonPath("$.summary.calculationTimeMs", notNullValue()))
                 .andExpect(jsonPath("$.summary.calculatedAt", notNullValue()))
+                .andExpect(jsonPath("$.summary.strongThresholdDbm").value(-85.0))
+                .andExpect(jsonPath("$.summary.weakThresholdDbm").value(-100.0))
                 .andExpect(jsonPath("$.cells[0].latitude", notNullValue()))
                 .andExpect(jsonPath("$.cells[0].longitude", notNullValue()));
     }
