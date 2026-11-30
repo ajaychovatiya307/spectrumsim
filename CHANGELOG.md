@@ -49,3 +49,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Edit towers on the map: click inside the area to add (name + type), drag a marker to move (snaps back if not allowed), delete from the marker popup.
 - Tower side panel: plan summary (count, total cost in ₹, towers per type) and a tower list; choosing a tower flies the map to it, clicking a marker highlights its row.
 - Geo and signal utilities: Haversine distance, Free Space Path Loss, received signal strength.
+- Coverage engine: grid over the project area, strongest received signal per cell (FSPL + antenna gain + environment loss, range cut-off), STRONG/WEAK/NONE classification, parallel computation, summary with coverage % and dead zones; all settings in `app.coverage`.

@@ -45,6 +45,15 @@ app:
     issuer: spectrumsim
     access-token-ttl: 15m
     refresh-token-ttl: 7d
+  coverage:
+    # Grid cell size; large projects automatically get bigger cells to stay under max-cells
+    cell-size-meters: 200
+    max-cells: 40000
+    # Allowance for walls, trees and cables that Free Space Path Loss ignores (see docs/coverage-concepts.md)
+    environment-loss-db: 40
+    # Received power thresholds: >= strong → STRONG, >= weak → WEAK, otherwise NONE (dead zone)
+    strong-threshold-dbm: -85
+    weak-threshold-dbm: -100
   rate-limit:
     auth:
       # Per client IP and per endpoint (register / login / refresh): 10 requests, refilled over 1 minute
