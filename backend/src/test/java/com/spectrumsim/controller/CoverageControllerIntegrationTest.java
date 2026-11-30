@@ -107,6 +107,9 @@ class CoverageControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.projectId").value(projectId))
                 .andExpect(jsonPath("$.summary.towerCount").value(0))
+                .andExpect(jsonPath("$.summary.towersByType.FIVE_G_MMWAVE").value(0))
+                .andExpect(jsonPath("$.summary.towersByType.FIVE_G_MIDBAND").value(0))
+                .andExpect(jsonPath("$.summary.towersByType.FOUR_G_LTE").value(0))
                 .andExpect(jsonPath("$.summary.totalCost").value(0))
                 .andExpect(jsonPath("$.summary.coveragePercent").value(0.0))
                 .andExpect(jsonPath("$.summary.rows").value(34))
@@ -125,6 +128,9 @@ class CoverageControllerIntegrationTest {
         getCoverage(owner)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.towerCount").value(2))
+                .andExpect(jsonPath("$.summary.towersByType.FIVE_G_MMWAVE").value(0))
+                .andExpect(jsonPath("$.summary.towersByType.FIVE_G_MIDBAND").value(1))
+                .andExpect(jsonPath("$.summary.towersByType.FOUR_G_LTE").value(1))
                 .andExpect(jsonPath("$.summary.totalCost").value(6000000.0))
                 .andExpect(jsonPath("$.summary.coveragePercent", greaterThan(50.0)))
                 .andExpect(jsonPath("$.summary.strongCells", greaterThan(0)))
@@ -132,6 +138,8 @@ class CoverageControllerIntegrationTest {
                 .andExpect(jsonPath("$.summary.cellSizeMeters").value(200.0))
                 .andExpect(jsonPath("$.summary.calculationTimeMs", notNullValue()))
                 .andExpect(jsonPath("$.summary.calculatedAt", notNullValue()))
+                .andExpect(jsonPath("$.summary.strongThresholdDbm").value(-85.0))
+                .andExpect(jsonPath("$.summary.weakThresholdDbm").value(-100.0))
                 .andExpect(jsonPath("$.cells[0].latitude", notNullValue()))
                 .andExpect(jsonPath("$.cells[0].longitude", notNullValue()));
     }

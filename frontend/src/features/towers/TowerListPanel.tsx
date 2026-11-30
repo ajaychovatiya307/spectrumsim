@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { pluralize } from '../projects/format'
 import { formatInr, formatInrCompact } from './format'
-import { TOWER_STYLES, TOWER_TYPES } from './towerStyle'
+import { TOWER_STYLES } from './towerStyle'
 import type { Tower } from './types'
 import './TowerListPanel.css'
 
@@ -11,10 +11,9 @@ interface TowerListPanelProps {
   onSelect: (tower: Tower) => void
 }
 
-/** Side panel: plan summary (count, total cost, per type) and a clickable list of towers. */
+/** Clickable list of the project's towers (the plan summary above it comes from the coverage API). */
 export default function TowerListPanel({ towers, selectedTowerId, onSelect }: TowerListPanelProps) {
   const listRef = useRef<HTMLUListElement>(null)
-  const totalCost = towers.reduce((sum, tower) => sum + tower.cost, 0)
 
   // When a tower is selected on the map, bring its row into view
   useEffect(() => {
@@ -25,32 +24,7 @@ export default function TowerListPanel({ towers, selectedTowerId, onSelect }: To
   }, [selectedTowerId])
 
   return (
-    <aside className="tower-panel" aria-label="Towers in this project">
-      <section className="tower-panel__summary">
-        <div className="tower-panel__stat">
-          <span className="tower-panel__stat-label">Towers</span>
-          <span className="tower-panel__stat-value">{towers.length}</span>
-        </div>
-        <div className="tower-panel__stat">
-          <span className="tower-panel__stat-label">Total cost</span>
-          <span className="tower-panel__stat-value" title={formatInr(totalCost)}>
-            {formatInr(totalCost)}
-          </span>
-        </div>
-        <ul className="tower-panel__types" aria-label="Towers per type">
-          {TOWER_TYPES.map((type) => (
-            <li key={type}>
-              <span
-                className="tower-dot"
-                style={{ ['--tower-color' as string]: TOWER_STYLES[type].color }}
-              />
-              {TOWER_STYLES[type].label}
-              <strong>{towers.filter((tower) => tower.type === type).length}</strong>
-            </li>
-          ))}
-        </ul>
-      </section>
-
+    <section className="tower-panel" aria-label="Towers in this project">
       {towers.length === 0 ? (
         <p className="tower-panel__empty">
           No towers yet. Click inside the dashed area on the map to add your first tower.
@@ -89,6 +63,6 @@ export default function TowerListPanel({ towers, selectedTowerId, onSelect }: To
       <p className="tower-panel__footer">
         {pluralize(towers.length, 'tower')} · click one to find it
       </p>
-    </aside>
+    </section>
   )
 }

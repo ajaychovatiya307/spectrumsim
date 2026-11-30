@@ -1,56 +1,9 @@
 .tower-panel {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--color-border);
   background: var(--color-bg);
-}
-
-.tower-panel__summary {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.75rem 1rem;
-  padding: 1rem;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.tower-panel__stat {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.tower-panel__stat-label {
-  color: var(--color-muted);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.tower-panel__stat-value {
-  overflow: hidden;
-  font-size: 1.25rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tower-panel__types {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8125rem;
-}
-
-.tower-panel__types li {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
 }
 
 .tower-panel__list {

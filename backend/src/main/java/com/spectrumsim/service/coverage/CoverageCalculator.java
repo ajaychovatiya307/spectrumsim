@@ -10,7 +10,6 @@ import com.spectrumsim.repository.ProjectRepository;
 import com.spectrumsim.repository.TowerRepository;
 import com.spectrumsim.service.coverage.CoverageModel.Area;
 import com.spectrumsim.service.coverage.CoverageModel.TowerSource;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -56,7 +55,6 @@ public class CoverageCalculator {
 
         CoverageModel.Result result = coverageEngine.compute(Area.of(project),
                 towers.stream().map(TowerSource::of).toList());
-        BigDecimal totalCost = towers.stream().map(Tower::getCost).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return coverageMapper.toResponse(projectId, result, towers.size(), totalCost, clock.instant());
+        return coverageMapper.toResponse(projectId, result, towers, clock.instant());
     }
 }

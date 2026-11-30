@@ -1,0 +1,118 @@
+.coverage-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.coverage-summary__headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.coverage-summary__label {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.coverage-summary__updating {
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.coverage-summary__percent {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-summary__bar {
+  display: flex;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  /* The empty part of the bar is the dead zone share */
+  background: rgb(220 38 38 / 25%);
+}
+
+.coverage-summary__bar span {
+  height: 100%;
+  transition: width 0.3s;
+}
+
+.coverage-summary__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.coverage-summary__facts dt {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.coverage-summary__facts dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage-summary__wide {
+  grid-column: 1 / -1;
+}
+
+.coverage-summary__wide dd {
+  font-size: 1.125rem;
+}
+
+.coverage-summary__sub {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.coverage-summary__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.coverage-summary__types li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.coverage-summary__placeholder {
+  margin: 0;
+  padding: 1.5rem 0;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.coverage-summary__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverage-summary__bar span {
+    transition: none;
+  }
+}

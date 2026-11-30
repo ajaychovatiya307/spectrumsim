@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import TowerListPanel from './TowerListPanel'
@@ -31,16 +31,6 @@ const TOWERS = [
 describe('TowerListPanel', () => {
   afterEach(cleanup)
 
-  it('summarises the plan: count, total cost and towers per type', () => {
-    render(<TowerListPanel towers={TOWERS} selectedTowerId={null} onSelect={vi.fn()} />)
-
-    expect(screen.getByText('₹1,10,00,000')).toBeTruthy() // 35 + 35 + 15 + 25 lakh
-    const perType = within(screen.getByRole('list', { name: 'Towers per type' }))
-    expect(perType.getByText('5G Mid-band').parentElement!.textContent).toContain('2')
-    expect(perType.getByText('5G mmWave').parentElement!.textContent).toContain('1')
-    expect(perType.getByText('4G LTE').parentElement!.textContent).toContain('1')
-  })
-
   it('lists every tower with its type and cost, and reports clicks', async () => {
     const onSelect = vi.fn()
     render(<TowerListPanel towers={TOWERS} selectedTowerId={null} onSelect={onSelect} />)
@@ -66,6 +56,5 @@ describe('TowerListPanel', () => {
     render(<TowerListPanel towers={[]} selectedTowerId={null} onSelect={vi.fn()} />)
 
     expect(screen.getByText(/No towers yet/)).toBeTruthy()
-    expect(screen.getByText('₹0')).toBeTruthy()
   })
 })

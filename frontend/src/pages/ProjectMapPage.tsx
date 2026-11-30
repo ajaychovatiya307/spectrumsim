@@ -2,25 +2,41 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Alert from '../components/Alert/Alert'
 import Button from '../components/Button/Button'
+import ErrorBoundary from '../components/ErrorBoundary/ErrorBoundary'
 import FullPageSpinner from '../components/FullPageSpinner/FullPageSpinner'
+import CoverageSummaryPanel from '../features/coverage/CoverageSummaryPanel'
+import { useCoverage } from '../features/coverage/useCoverage'
 import ProjectMap, { type TowerSelection } from '../features/map/ProjectMap'
 import { useProjectMapData } from '../features/map/useProjectMapData'
 import { pluralize } from '../features/projects/format'
 import TowerListPanel from '../features/towers/TowerListPanel'
 import { createTower, deleteTower, updateTower } from '../features/towers/towersApi'
 import type { Tower, TowerRequest } from '../features/towers/types'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import './ProjectMapPage.css'
+
+/** Wait this long after the last tower change before recalculating, so quick edits cause one calculation. */
+export const COVERAGE_RECALC_DELAY_MS = 500
 
 export default function ProjectMapPage() {
   const params = useParams()
   const projectId = Number(params.id)
   const { state, reload, setTowers } = useProjectMapData(projectId)
   const [selection, setSelection] = useState<TowerSelection | null>(null)
+  // Counts saved tower changes. Coverage reloads when it has stopped changing for a moment (debounced);
+  // it only changes after the server confirmed the change, so coverage is never computed from unsaved data.
+  const [towersRevision, setTowersRevision] = useState(0)
+  const coverageRevision = useDebouncedValue(towersRevision, COVERAGE_RECALC_DELAY_MS)
+  const coverage = useCoverage(projectId, coverageRevision)
+  // Show "recalculating" right away, also while the debounce is still waiting
+  const recalculating = coverage.loading || coverageRevision !== towersRevision
+  const towersChanged = () => setTowersRevision((revision) => revision + 1)
 
   // Each change is saved first; the list is updated from the server's answer (no full reload)
   async function handleCreate(request: TowerRequest) {
     const created = await createTower(projectId, request)
     setTowers((towers) => [...towers, created])
+    towersChanged()
   }
 
   async function handleMove(tower: Tower, latitude: number, longitude: number) {
@@ -36,12 +52,14 @@ export default function ProjectMapPage() {
       cost: tower.cost,
     })
     setTowers((towers) => towers.map((t) => (t.id === updated.id ? updated : t)))
+    towersChanged()
   }
 
   async function handleDelete(tower: Tower) {
     await deleteTower(projectId, tower.id)
     setTowers((towers) => towers.filter((t) => t.id !== tower.id))
     setSelection((current) => (current?.towerId === tower.id ? null : current))
+    towersChanged()
   }
 
   if (!Number.isInteger(projectId) || projectId <= 0) {
@@ -81,26 +99,51 @@ export default function ProjectMapPage() {
         <span className="project-page__meta">{pluralize(towers.length, 'tower')}</span>
       </header>
       <div className="project-page__body">
-        <TowerListPanel
-          towers={towers}
-          selectedTowerId={selection?.towerId ?? null}
-          onSelect={(tower) => setSelection({ towerId: tower.id, source: 'list' })}
-        />
-        <div className="project-page__map">
-          <ProjectMap
-            key={project.id}
+        <aside className="project-page__sidebar" aria-label="Plan">
+          <CoverageSummaryPanel
             project={project}
-            towers={towers}
-            towerTypes={towerTypes}
-            onCreateTower={handleCreate}
-            onMoveTower={handleMove}
-            onDeleteTower={handleDelete}
-            selection={selection}
-            onSelectTower={(tower) => setSelection({ towerId: tower.id, source: 'map' })}
+            coverage={coverage.data}
+            loading={recalculating}
+            error={coverage.error}
           />
+          <TowerListPanel
+            towers={towers}
+            selectedTowerId={selection?.towerId ?? null}
+            onSelect={(tower) => setSelection({ towerId: tower.id, source: 'list' })}
+          />
+        </aside>
+        <div className="project-page__map">
+          {/* If the map itself crashes, the rest of the page (summary, tower list) keeps working */}
+          <ErrorBoundary fallback={(_, reset) => <MapCrashed onRetry={reset} />}>
+            <ProjectMap
+              key={project.id}
+              project={project}
+              towers={towers}
+              towerTypes={towerTypes}
+              onCreateTower={handleCreate}
+              onMoveTower={handleMove}
+              onDeleteTower={handleDelete}
+              selection={selection}
+              onSelectTower={(tower) => setSelection({ towerId: tower.id, source: 'map' })}
+              coverage={coverage.data}
+              recalculating={recalculating}
+            />
+          </ErrorBoundary>
         </div>
       </div>
     </main>
+  )
+}
+
+function MapCrashed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <section className="map-crashed" role="alert">
+      <h2>The map could not be displayed</h2>
+      <p>
+        Your project and towers are safe. Try again, or reload the page if this keeps happening.
+      </p>
+      <Button onClick={onRetry}>Try again</Button>
+    </section>
   )
 }
 
