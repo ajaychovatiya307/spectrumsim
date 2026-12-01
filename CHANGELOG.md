@@ -69,3 +69,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Duplicate as new plan" on the project page: copies the plan and opens the comparison of the original and the copy.
 - No-build zones: `/api/v1/projects/{id}/no-build-zones` CRUD (inside the project, max 50, never over towers); towers placed or moved into a zone are rejected with a clear message; duplicated projects keep their zones.
 - Tower suggestions respect no-build zones: never placed inside one, and areas inside zones (e.g. the sea) are not targeted as dead zones.
+- Map: "Draw no-build zone" button to drag a rectangle (clipped to the project area); zones shown as grey hatched areas with rename and delete in their popup.

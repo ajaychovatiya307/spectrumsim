@@ -11,12 +11,15 @@ import type { Suggestion } from '../features/suggest/types'
 import type { Project } from '../features/projects/types'
 import * as towersApi from '../features/towers/towersApi'
 import type { Tower } from '../features/towers/types'
+import type { NoBuildZone } from '../features/zones/types'
+import * as zonesApi from '../features/zones/zonesApi'
 import ProjectMapPage, { COVERAGE_RECALC_DELAY_MS } from './ProjectMapPage'
 
 vi.mock('../features/coverage/coverageApi')
 vi.mock('../features/projects/projectsApi')
 vi.mock('../features/suggest/suggestApi')
 vi.mock('../features/towers/towersApi')
+vi.mock('../features/zones/zonesApi')
 // Leaflet needs a real browser layout; the map itself is checked in the browser, not in jsdom
 let mapShouldCrash = false
 
@@ -30,6 +33,12 @@ vi.mock('../features/map/ProjectMap', () => ({
     suggestion,
     onAcceptSuggestion,
     onDismissSuggestion,
+    zones = [],
+    drawingZone,
+    onDrawingZoneChange,
+    onCreateZone,
+    onRenameZone,
+    onDeleteZone,
   }: {
     project: Project
     towers: Tower[]
@@ -39,6 +48,14 @@ vi.mock('../features/map/ProjectMap', () => ({
     suggestion?: { tower: { name: string } | null } | null
     onAcceptSuggestion?: () => Promise<void>
     onDismissSuggestion?: () => void
+    zones?: NoBuildZone[]
+    drawingZone?: boolean
+    onDrawingZoneChange?: (drawing: boolean) => void
+    onCreateZone?: (
+      request: Omit<NoBuildZone, 'id' | 'projectId' | 'createdAt' | 'updatedAt'>,
+    ) => Promise<void>
+    onRenameZone?: (zone: NoBuildZone, name: string) => Promise<void>
+    onDeleteZone?: (zone: NoBuildZone) => Promise<void>
   }) => {
     if (mapShouldCrash) {
       throw new Error('Leaflet exploded')
@@ -51,6 +68,25 @@ vi.mock('../features/map/ProjectMap', () => ({
         </span>
         {recalculating && <span>recalculating</span>}
         <button onClick={() => void onMoveTower(towers[0], 8.51, 76.91)}>move first tower</button>
+        <span data-testid="map-zones">{zones.map((z) => z.name).join(', ') || 'no zones'}</span>
+        {drawingZone && (
+          <button
+            onClick={() => {
+              onDrawingZoneChange?.(false)
+              void onCreateZone?.({ name: 'Sea', ...SEA_BOUNDS })
+            }}
+          >
+            draw sea zone
+          </button>
+        )}
+        {zones[0] && (
+          <>
+            <button onClick={() => void onRenameZone?.(zones[0], 'Arabian Sea')}>
+              rename zone
+            </button>
+            <button onClick={() => void onDeleteZone?.(zones[0])}>delete zone</button>
+          </>
+        )}
         {suggestion?.tower && (
           <div>
             preview of {suggestion.tower.name}
@@ -63,7 +99,10 @@ vi.mock('../features/map/ProjectMap', () => ({
   },
 }))
 
+const SEA_BOUNDS = { minLat: 8.42, minLng: 76.84, maxLat: 8.62, maxLng: 76.9 }
+
 const coverageMock = vi.mocked(coverageApi)
+const zonesMock = vi.mocked(zonesApi)
 const projects = vi.mocked(projectsApi)
 const suggestMock = vi.mocked(suggestApi)
 const towers = vi.mocked(towersApi)
@@ -148,6 +187,7 @@ describe('ProjectMapPage', () => {
     vi.resetAllMocks()
     mapShouldCrash = false
     coverageMock.fetchCoverage.mockResolvedValue(COVERAGE)
+    zonesMock.fetchZones.mockResolvedValue([])
   })
   afterEach(cleanup)
 
@@ -346,6 +386,48 @@ describe('ProjectMapPage', () => {
     expect(projects.duplicateProject).toHaveBeenCalledWith(7)
     expect(await screen.findByText('Compare page')).toBeTruthy()
     expect(router.state.location.search).toBe('?a=7&b=12')
+  })
+
+  it('draws, renames and deletes a no-build zone', async () => {
+    const zone: NoBuildZone = {
+      id: 4,
+      projectId: 7,
+      name: 'Sea',
+      ...SEA_BOUNDS,
+      createdAt: '2026-12-01T10:00:00Z',
+      updatedAt: '2026-12-01T10:00:00Z',
+    }
+    projects.fetchProject.mockResolvedValue(PROJECT)
+    towers.fetchTowers.mockResolvedValue([tower(1)])
+    towers.fetchTowerTypes.mockResolvedValue([])
+    zonesMock.createZone.mockResolvedValue(zone)
+    zonesMock.updateZone.mockResolvedValue({ ...zone, name: 'Arabian Sea' })
+    zonesMock.deleteZone.mockResolvedValue(undefined)
+
+    renderAt('/projects/7')
+    const drawButton = await screen.findByRole('button', { name: 'Draw no-build zone' })
+    expect(zonesMock.fetchZones).toHaveBeenCalledWith(7)
+    expect(screen.queryByRole('button', { name: 'draw sea zone' })).toBeNull()
+
+    // The header button switches the map into drawing mode (and back)
+    await userEvent.click(drawButton)
+    expect(screen.getByRole('button', { name: 'Cancel drawing' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'draw sea zone' }))
+
+    expect(zonesMock.createZone).toHaveBeenCalledWith(7, { name: 'Sea', ...SEA_BOUNDS })
+    expect(await screen.findByText('1 tower · 1 no-build zone')).toBeTruthy()
+    expect(screen.getByTestId('map-zones').textContent).toBe('Sea')
+    expect(screen.getByRole('button', { name: 'Draw no-build zone' })).toBeTruthy()
+
+    // Rename keeps the bounds and only changes the name
+    await userEvent.click(screen.getByRole('button', { name: 'rename zone' }))
+    expect(zonesMock.updateZone).toHaveBeenCalledWith(7, 4, { name: 'Arabian Sea', ...SEA_BOUNDS })
+    await waitFor(() => expect(screen.getByTestId('map-zones').textContent).toBe('Arabian Sea'))
+
+    await userEvent.click(screen.getByRole('button', { name: 'delete zone' }))
+    expect(zonesMock.deleteZone).toHaveBeenCalledWith(7, 4)
+    await waitFor(() => expect(screen.getByTestId('map-zones').textContent).toBe('no zones'))
+    expect(screen.getByText('1 tower')).toBeTruthy()
   })
 
   it('keeps the page usable when the map crashes', async () => {

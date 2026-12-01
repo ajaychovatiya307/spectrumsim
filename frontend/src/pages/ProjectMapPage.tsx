@@ -16,6 +16,8 @@ import type { Suggestion } from '../features/suggest/types'
 import TowerListPanel from '../features/towers/TowerListPanel'
 import { createTower, deleteTower, updateTower } from '../features/towers/towersApi'
 import type { Tower, TowerRequest } from '../features/towers/types'
+import type { NoBuildZone, NoBuildZoneRequest } from '../features/zones/types'
+import { createZone, deleteZone, updateZone } from '../features/zones/zonesApi'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import './ProjectMapPage.css'
 
@@ -25,7 +27,8 @@ export const COVERAGE_RECALC_DELAY_MS = 500
 export default function ProjectMapPage() {
   const params = useParams()
   const projectId = Number(params.id)
-  const { state, reload, setTowers } = useProjectMapData(projectId)
+  const { state, reload, setTowers, setZones } = useProjectMapData(projectId)
+  const [drawingZone, setDrawingZone] = useState(false)
   const [selection, setSelection] = useState<TowerSelection | null>(null)
   // Counts saved tower changes. Coverage reloads when it has stopped changing for a moment (debounced);
   // it only changes after the server confirmed the change, so coverage is never computed from unsaved data.
@@ -107,6 +110,24 @@ export default function ProjectMapPage() {
     towersChanged()
   }
 
+  // Zones do not change coverage, only where towers may go, so an open suggestion becomes outdated
+  async function handleCreateZone(request: NoBuildZoneRequest) {
+    const created = await createZone(projectId, request)
+    setZones((zones) => [...zones, created])
+    setSuggestion(null)
+  }
+
+  async function handleRenameZone(zone: NoBuildZone, name: string) {
+    const updated = await updateZone(projectId, zone.id, { ...boundsOf(zone), name })
+    setZones((zones) => zones.map((z) => (z.id === updated.id ? updated : z)))
+  }
+
+  async function handleDeleteZone(zone: NoBuildZone) {
+    await deleteZone(projectId, zone.id)
+    setZones((zones) => zones.filter((z) => z.id !== zone.id))
+    setSuggestion(null)
+  }
+
   async function handleDelete(tower: Tower) {
     await deleteTower(projectId, tower.id)
     setTowers((towers) => towers.filter((t) => t.id !== tower.id))
@@ -137,7 +158,7 @@ export default function ProjectMapPage() {
     return <ProjectProblem title="Could not load the project" message={message} onRetry={reload} />
   }
 
-  const { project, towers, towerTypes } = state
+  const { project, towers, towerTypes, zones } = state
   return (
     <main className="page page--full project-page">
       <header className="project-page__header">
@@ -148,12 +169,23 @@ export default function ProjectMapPage() {
         <span className="project-page__help">
           Click inside the dashed area to add a tower · drag a marker to move it
         </span>
-        <span className="project-page__meta">{pluralize(towers.length, 'tower')}</span>
+        <span className="project-page__meta">
+          {pluralize(towers.length, 'tower')}
+          {zones.length > 0 && ` · ${pluralize(zones.length, 'no-build zone')}`}
+        </span>
         {suggestNotice && (
           <span className="project-page__notice" role="status">
             {suggestNotice}
           </span>
         )}
+        <Button
+          variant="secondary"
+          onClick={() => setDrawingZone((drawing) => !drawing)}
+          aria-pressed={drawingZone}
+          className="project-page__suggest"
+        >
+          {drawingZone ? 'Cancel drawing' : 'Draw no-build zone'}
+        </Button>
         <Button
           variant="secondary"
           onClick={handleDuplicate}
@@ -204,12 +236,22 @@ export default function ProjectMapPage() {
               suggestion={suggestion}
               onAcceptSuggestion={handleAcceptSuggestion}
               onDismissSuggestion={() => setSuggestion(null)}
+              zones={zones}
+              drawingZone={drawingZone}
+              onDrawingZoneChange={setDrawingZone}
+              onCreateZone={handleCreateZone}
+              onRenameZone={handleRenameZone}
+              onDeleteZone={handleDeleteZone}
             />
           </ErrorBoundary>
         </div>
       </div>
     </main>
   )
+}
+
+function boundsOf(zone: NoBuildZone) {
+  return { minLat: zone.minLat, minLng: zone.minLng, maxLat: zone.maxLat, maxLng: zone.maxLng }
 }
 
 function MapCrashed({ onRetry }: { onRetry: () => void }) {
