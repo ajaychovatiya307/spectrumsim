@@ -6,6 +6,8 @@ import com.spectrumsim.dto.PageResponse;
 import com.spectrumsim.dto.ProjectRequest;
 import com.spectrumsim.dto.ProjectResponse;
 import com.spectrumsim.entity.Project;
+import com.spectrumsim.entity.Tower;
+import com.spectrumsim.entity.Tower.TowerSpec;
 import com.spectrumsim.exception.ForbiddenException;
 import com.spectrumsim.exception.InvalidRequestException;
 import com.spectrumsim.exception.ResourceNotFoundException;
@@ -14,7 +16,10 @@ import com.spectrumsim.repository.ProjectRepository;
 import com.spectrumsim.repository.TowerRepository;
 import com.spectrumsim.repository.TowerRepository.ProjectTowerCount;
 import com.spectrumsim.repository.UserRepository;
+import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -94,6 +99,62 @@ public class ProjectService {
     public void delete(AuthenticatedUser user, Long projectId) {
         projectRepository.delete(getOwnedProject(user, projectId));
         log.info("User id={} deleted project id={}", user.id(), projectId);
+    }
+
+    /**
+     * Copies a project and all its towers into a new project of the same user, named "… – Plan B" (or the next
+     * free letter), so a planner can try an alternative without touching the original.
+     */
+    @Transactional
+    public ProjectResponse duplicate(AuthenticatedUser user, Long projectId) {
+        Project original = getOwnedProject(user, projectId);
+        Project copy = projectRepository.saveAndFlush(new Project(
+                userRepository.getReferenceById(user.id()), nextPlanName(user.id(), original.getName()),
+                original.getDescription(), original.getMinLat(), original.getMinLng(),
+                original.getMaxLat(), original.getMaxLng()));
+
+        List<Tower> towers = towerRepository.findAllByProjectIdOrderByIdAsc(projectId).stream()
+                .map(tower -> new Tower(copy, new TowerSpec(tower.getName(), tower.getLatitude(),
+                        tower.getLongitude(), tower.getType(), tower.getFrequencyMHz(),
+                        tower.getTransmitPowerDbm(), tower.getRangeKm(), tower.getCost())))
+                .toList();
+        towerRepository.saveAll(towers);
+        log.info("User id={} duplicated project id={} as id={} with {} towers", user.id(), projectId, copy.getId(),
+                towers.size());
+        return projectMapper.toResponse(copy, towers.size());
+    }
+
+    /** " – Plan B" style suffix at the end of a name. */
+    private static final Pattern PLAN_SUFFIX = Pattern.compile("^(.*) – Plan ([A-Z])$");
+    private static final int NAME_MAX_LENGTH = 100;
+
+    /**
+     * "Trivandrum" → "Trivandrum – Plan B"; if taken, Plan C, D …; duplicating "Trivandrum – Plan B" gives
+     * "Trivandrum – Plan C" rather than "Trivandrum – Plan B – Plan B". Package-private for tests.
+     */
+    String nextPlanName(Long ownerId, String originalName) {
+        Matcher matcher = PLAN_SUFFIX.matcher(originalName);
+        String base = matcher.matches() ? matcher.group(1) : originalName;
+        char first = matcher.matches() ? (char) (matcher.group(2).charAt(0) + 1) : 'B';
+        for (char letter = first; letter <= 'Z'; letter++) {
+            String candidate = withSuffix(base, " – Plan " + letter);
+            if (!projectRepository.existsByOwnerIdAndName(ownerId, candidate)) {
+                return candidate;
+            }
+        }
+        // All letters used: fall back to numbered copies
+        for (int number = 2; ; number++) {
+            String candidate = withSuffix(base, " – copy " + number);
+            if (!projectRepository.existsByOwnerIdAndName(ownerId, candidate)) {
+                return candidate;
+            }
+        }
+    }
+
+    /** Appends a suffix, shortening the base so the result fits the 100-character name limit. */
+    private static String withSuffix(String base, String suffix) {
+        int room = NAME_MAX_LENGTH - suffix.length();
+        return (base.length() > room ? base.substring(0, room).stripTrailing() : base) + suffix;
     }
 
     /**

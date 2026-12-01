@@ -61,3 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Coverage summary panel next to the map: coverage % with strong/weak bar, dead zones (cells and km²), total cost in ₹ and towers per type, all from the coverage API.
 - Live coverage: the heatmap and summary recalculate automatically 500 ms after the last tower change, with a recalculating indicator on the map.
 - Error boundary around the project map: if the map crashes, a message with a retry button is shown and the rest of the page keeps working.
+- Dead-zone detection: connected NONE regions found with breadth-first search; largest zone with size, area, centre and bounding box.
+- Tower suggestion API `POST /api/v1/projects/{id}/suggest`: proposes the tower with the most new coverage per rupee for the largest dead zone, with coverage before/after and added cost; nothing is created until accepted.
+- "Suggest tower" on the project map: dashed preview of the proposed tower with its range, coverage before/after and cost; Accept creates it (coverage updates), Dismiss discards it.
+- `POST /api/v1/projects/{id}/duplicate`: copies a project and its towers as "<name> – Plan B" (next free letter) to try alternatives.
+- Compare page (`/compare?a=&b=`): two plans side by side with coverage, strong share, covered area, dead zones, total cost, cost per covered km² and towers; the better value of each metric is highlighted.
+- "Duplicate as new plan" on the project page: copies the plan and opens the comparison of the original and the copy.

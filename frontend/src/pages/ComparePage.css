@@ -1,0 +1,137 @@
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+.compare__header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.compare__header p {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+}
+
+.compare__pickers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.compare__picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.compare__picker select {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  font: inherit;
+  font-weight: 400;
+}
+
+.compare__picker select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.compare__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius) * 2);
+  background: var(--color-bg);
+}
+
+.compare__table th,
+.compare__table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare__table tbody tr:last-child th,
+.compare__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.compare__table thead th {
+  background: var(--color-surface);
+}
+
+.compare__table tbody th {
+  width: 30%;
+  font-weight: 600;
+}
+
+.compare__plan a {
+  color: var(--color-primary);
+  font-size: 1.0625rem;
+}
+
+.compare__direction,
+.compare__status {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.compare__status--error {
+  color: var(--color-danger);
+}
+
+.compare__value {
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare__value--best {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  font-weight: 700;
+}
+
+.compare__badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--color-success-text);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.compare__type {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .compare__pickers {
+    grid-template-columns: 1fr;
+  }
+
+  .compare__table th,
+  .compare__table td {
+    padding: 0.5rem;
+  }
+}

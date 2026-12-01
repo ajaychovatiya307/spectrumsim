@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as coverageApi from '../features/coverage/coverageApi'
 import type { Coverage } from '../features/coverage/types'
 import * as projectsApi from '../features/projects/projectsApi'
+import * as suggestApi from '../features/suggest/suggestApi'
+import type { Suggestion } from '../features/suggest/types'
 import type { Project } from '../features/projects/types'
 import * as towersApi from '../features/towers/towersApi'
 import type { Tower } from '../features/towers/types'
@@ -13,6 +15,7 @@ import ProjectMapPage, { COVERAGE_RECALC_DELAY_MS } from './ProjectMapPage'
 
 vi.mock('../features/coverage/coverageApi')
 vi.mock('../features/projects/projectsApi')
+vi.mock('../features/suggest/suggestApi')
 vi.mock('../features/towers/towersApi')
 // Leaflet needs a real browser layout; the map itself is checked in the browser, not in jsdom
 let mapShouldCrash = false
@@ -24,12 +27,18 @@ vi.mock('../features/map/ProjectMap', () => ({
     selection,
     recalculating,
     onMoveTower,
+    suggestion,
+    onAcceptSuggestion,
+    onDismissSuggestion,
   }: {
     project: Project
     towers: Tower[]
     selection: { towerId: number; source: string } | null
     recalculating?: boolean
     onMoveTower: (tower: Tower, lat: number, lng: number) => Promise<void>
+    suggestion?: { tower: { name: string } | null } | null
+    onAcceptSuggestion?: () => Promise<void>
+    onDismissSuggestion?: () => void
   }) => {
     if (mapShouldCrash) {
       throw new Error('Leaflet exploded')
@@ -42,6 +51,13 @@ vi.mock('../features/map/ProjectMap', () => ({
         </span>
         {recalculating && <span>recalculating</span>}
         <button onClick={() => void onMoveTower(towers[0], 8.51, 76.91)}>move first tower</button>
+        {suggestion?.tower && (
+          <div>
+            preview of {suggestion.tower.name}
+            <button onClick={() => void onAcceptSuggestion?.()}>accept suggestion</button>
+            <button onClick={() => onDismissSuggestion?.()}>dismiss suggestion</button>
+          </div>
+        )}
       </div>
     )
   },
@@ -49,6 +65,7 @@ vi.mock('../features/map/ProjectMap', () => ({
 
 const coverageMock = vi.mocked(coverageApi)
 const projects = vi.mocked(projectsApi)
+const suggestMock = vi.mocked(suggestApi)
 const towers = vi.mocked(towersApi)
 
 const PROJECT: Project = {
@@ -113,15 +130,18 @@ function httpError(status: number) {
 }
 
 function renderAt(path: string) {
-  const router = createMemoryRouter(
+  router = createMemoryRouter(
     [
       { path: '/projects/:id', element: <ProjectMapPage /> },
       { path: '/projects', element: <p>Projects list</p> },
+      { path: '/compare', element: <p>Compare page</p> },
     ],
     { initialEntries: [path] },
   )
   return render(<RouterProvider router={router} />)
 }
+
+let router: ReturnType<typeof createMemoryRouter>
 
 describe('ProjectMapPage', () => {
   beforeEach(() => {
@@ -202,6 +222,130 @@ describe('ProjectMapPage', () => {
     await waitFor(() => expect(screen.queryByText('recalculating')).toBeNull())
     await new Promise((r) => setTimeout(r, COVERAGE_RECALC_DELAY_MS + 100))
     expect(coverageMock.fetchCoverage).toHaveBeenCalledTimes(2)
+  })
+
+  it('suggests a tower, and accepting it creates the tower and recalculates coverage', async () => {
+    const suggestion: Suggestion = {
+      found: true,
+      message: 'Covers 1959 cells that had no coverage before.',
+      tower: {
+        name: 'Suggested 4G LTE 3',
+        latitude: 8.5,
+        longitude: 76.94,
+        type: 'FOUR_G_LTE',
+        frequencyMHz: 1800,
+        transmitPowerDbm: 46,
+        rangeKm: 5,
+        cost: 2500000,
+      },
+      coverageBeforePercent: 61,
+      coverageAfterPercent: 80,
+      coverageGainPercent: 19,
+      addedCost: 2500000,
+      deadZone: { cellCount: 30, areaKm2: 1.2, centerLatitude: 8.5, centerLongitude: 76.94 },
+      candidatesEvaluated: 105,
+      calculationTimeMs: 11,
+    }
+    projects.fetchProject.mockResolvedValue(PROJECT)
+    towers.fetchTowers.mockResolvedValue([tower(1), tower(2)])
+    towers.fetchTowerTypes.mockResolvedValue([])
+    suggestMock.requestSuggestion.mockResolvedValue(suggestion)
+    towers.createTower.mockResolvedValue({ ...tower(3), name: 'Suggested 4G LTE 3' })
+    coverageMock.fetchCoverage
+      .mockResolvedValueOnce(COVERAGE)
+      .mockResolvedValueOnce({ ...COVERAGE, summary: { ...COVERAGE.summary, coveragePercent: 80 } })
+
+    renderAt('/projects/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Suggest tower' }))
+
+    expect(await screen.findByText('preview of Suggested 4G LTE 3')).toBeTruthy()
+    expect(suggestMock.requestSuggestion).toHaveBeenCalledWith(7)
+    expect(towers.createTower).not.toHaveBeenCalled() // only a preview so far
+
+    await userEvent.click(screen.getByRole('button', { name: 'accept suggestion' }))
+
+    expect(towers.createTower).toHaveBeenCalledWith(7, suggestion.tower)
+    await waitFor(() => expect(screen.queryByText(/preview of/)).toBeNull())
+    expect(screen.getByText('3 towers')).toBeTruthy()
+    // Coverage is recalculated and the higher percentage is shown
+    const summary = screen.getByRole('region', { name: 'Coverage summary' })
+    expect(
+      await within(summary).findByText('80.0%', {}, { timeout: COVERAGE_RECALC_DELAY_MS + 1000 }),
+    ).toBeTruthy()
+  })
+
+  it('dismissing a suggestion removes the preview without creating anything', async () => {
+    projects.fetchProject.mockResolvedValue(PROJECT)
+    towers.fetchTowers.mockResolvedValue([tower(1)])
+    towers.fetchTowerTypes.mockResolvedValue([])
+    suggestMock.requestSuggestion.mockResolvedValue({
+      found: true,
+      message: 'x',
+      tower: {
+        name: 'Suggested 5G mmWave 2',
+        latitude: 8.5,
+        longitude: 76.94,
+        type: 'FIVE_G_MMWAVE',
+      },
+      coverageBeforePercent: 61,
+      coverageAfterPercent: 62,
+      coverageGainPercent: 1,
+      addedCost: 1500000,
+      deadZone: null,
+      candidatesEvaluated: 10,
+      calculationTimeMs: 1,
+    })
+
+    renderAt('/projects/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Suggest tower' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'dismiss suggestion' }))
+
+    expect(screen.queryByText(/preview of/)).toBeNull()
+    expect(towers.createTower).not.toHaveBeenCalled()
+  })
+
+  it('explains when there is nothing to suggest', async () => {
+    projects.fetchProject.mockResolvedValue(PROJECT)
+    towers.fetchTowers.mockResolvedValue([tower(1)])
+    towers.fetchTowerTypes.mockResolvedValue([])
+    suggestMock.requestSuggestion.mockResolvedValue({
+      found: false,
+      message: 'No dead zones: the whole project area already has coverage.',
+      tower: null,
+      coverageBeforePercent: 100,
+      coverageAfterPercent: 100,
+      coverageGainPercent: 0,
+      addedCost: 0,
+      deadZone: null,
+      candidatesEvaluated: 0,
+      calculationTimeMs: 1,
+    })
+
+    renderAt('/projects/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Suggest tower' }))
+
+    expect(
+      await screen.findByText('No dead zones: the whole project area already has coverage.'),
+    ).toBeTruthy()
+    expect(screen.queryByText(/preview of/)).toBeNull()
+  })
+
+  it('duplicates the plan and opens the comparison of original and copy', async () => {
+    projects.fetchProject.mockResolvedValue(PROJECT)
+    towers.fetchTowers.mockResolvedValue([tower(1)])
+    towers.fetchTowerTypes.mockResolvedValue([])
+    projects.duplicateProject.mockResolvedValue({
+      ...PROJECT,
+      id: 12,
+      name: 'Trivandrum 5G – Plan B',
+    })
+
+    renderAt('/projects/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Duplicate as new plan' }))
+
+    expect(projects.duplicateProject).toHaveBeenCalledWith(7)
+    expect(await screen.findByText('Compare page')).toBeTruthy()
+    expect(router.state.location.search).toBe('?a=7&b=12')
   })
 
   it('keeps the page usable when the map crashes', async () => {

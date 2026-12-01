@@ -110,6 +110,38 @@ public class CoverageEngine {
         return new Cell(latitude, longitude, signal, classify(best));
     }
 
+    /**
+     * How many dead (NONE) cells of an existing result would become covered (WEAK or STRONG) if one more
+     * tower were added. Only cells within the candidate's range are visited and compared with their current
+     * best signal, so trying many candidates stays cheap: no full recalculation per candidate.
+     * See docs/auto-suggest.md, section 2.
+     */
+    public int countNewlyCoveredCells(Result baseline, Area area, TowerSource candidate) {
+        PreparedTower tower = PreparedTower.of(candidate, area);
+        int newlyCovered = 0;
+        for (Cell cell : baseline.cells()) {
+            if (cell.level() != CoverageLevel.NONE
+                    || Math.abs(cell.latitude() - candidate.latitude()) > tower.rangeLatDegrees()
+                    || Math.abs(cell.longitude() - candidate.longitude()) > tower.rangeLngDegrees()) {
+                continue;
+            }
+            double distanceKm = GeoUtils.haversineKm(cell.latitude(), cell.longitude(),
+                    candidate.latitude(), candidate.longitude());
+            if (distanceKm > candidate.rangeKm()) {
+                continue;
+            }
+            double received = SignalUtils.receivedPowerDbm(candidate.transmitPowerDbm(),
+                    candidate.antennaGainDbi(), properties.environmentLossDb(), distanceKm,
+                    candidate.frequencyMHz());
+            // A dead cell may still have a signal below the WEAK threshold; the better of the two counts
+            double best = cell.signalDbm() == null ? received : Math.max(cell.signalDbm(), received);
+            if (classify(best) != CoverageLevel.NONE) {
+                newlyCovered++;
+            }
+        }
+        return newlyCovered;
+    }
+
     /** STRONG / WEAK / NONE for a received power in dBm (minus infinity = no tower in range). */
     public CoverageLevel classify(double receivedDbm) {
         if (receivedDbm >= properties.strongThresholdDbm()) {

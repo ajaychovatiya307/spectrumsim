@@ -17,6 +17,8 @@ import CoverageHeatmap from '../coverage/CoverageHeatmap'
 import CoverageLegend from '../coverage/CoverageLegend'
 import type { Coverage } from '../coverage/types'
 import type { Project } from '../projects/types'
+import SuggestionLayer from '../suggest/SuggestionLayer'
+import type { Suggestion } from '../suggest/types'
 import NewTowerForm from '../towers/NewTowerForm'
 import TowerDetails from '../towers/TowerDetails'
 import { TOWER_STYLES, TOWER_TYPES, towerIcon } from '../towers/towerStyle'
@@ -38,6 +40,10 @@ interface ProjectMapProps {
   coverage: Coverage | null
   /** True while coverage is being recalculated after a change (the previous heatmap stays visible). */
   recalculating?: boolean
+  /** A proposed tower to preview (dashed), with Accept / Dismiss in its popup. */
+  suggestion?: Suggestion | null
+  onAcceptSuggestion?: () => Promise<void>
+  onDismissSuggestion?: () => void
 }
 
 export interface TowerSelection {
@@ -105,6 +111,9 @@ export default function ProjectMap({
   onSelectTower,
   coverage,
   recalculating = false,
+  suggestion = null,
+  onAcceptSuggestion = async () => {},
+  onDismissSuggestion = () => {},
 }: ProjectMapProps) {
   // Leaflet marker objects by tower id, so the list can open a tower's popup
   const markers = useRef(new Map<number, LeafletMarker>())
@@ -221,6 +230,13 @@ export default function ProjectMap({
               onCancel={() => setDraft(null)}
             />
           </Popup>
+        )}
+        {suggestion?.tower && (
+          <SuggestionLayer
+            suggestion={suggestion}
+            onAccept={onAcceptSuggestion}
+            onDismiss={onDismissSuggestion}
+          />
         )}
         <ScaleControl position="bottomleft" imperial={false} />
       </MapContainer>

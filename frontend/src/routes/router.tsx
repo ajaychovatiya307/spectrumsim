@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import AppLayout from '../components/AppLayout/AppLayout'
+import ComparePage from '../pages/ComparePage'
 import LoginPage from '../pages/LoginPage'
 import ProjectMapPage from '../pages/ProjectMapPage'
 import ProjectsPage from '../pages/ProjectsPage'
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="/projects" replace /> },
           { path: 'projects', element: <ProjectsPage /> },
           { path: 'projects/:id', element: <ProjectMapPage /> },
+          { path: 'compare', element: <ComparePage /> },
         ],
       },
     ],
