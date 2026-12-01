@@ -67,3 +67,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST /api/v1/projects/{id}/duplicate`: copies a project and its towers as "<name> – Plan B" (next free letter) to try alternatives.
 - Compare page (`/compare?a=&b=`): two plans side by side with coverage, strong share, covered area, dead zones, total cost, cost per covered km² and towers; the better value of each metric is highlighted.
 - "Duplicate as new plan" on the project page: copies the plan and opens the comparison of the original and the copy.
+- No-build zones: `/api/v1/projects/{id}/no-build-zones` CRUD (inside the project, max 50, never over towers); towers placed or moved into a zone are rejected with a clear message; duplicated projects keep their zones.
