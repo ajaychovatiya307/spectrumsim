@@ -12,6 +12,7 @@ import com.spectrumsim.service.coverage.TowerSuggester.Candidate;
 import com.spectrumsim.service.coverage.TowerSuggester.Suggestion;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /** Real engine and detector, no Spring. Default settings: 200 m cells, −85 / −100 dBm, 40 dB loss. */
@@ -142,5 +143,49 @@ class TowerSuggesterTest {
         assertThat(zone.cellCount()).isEqualTo(10);
         assertThat(best.type()).isEqualTo(TowerType.FIVE_G_MMWAVE);
         assertThat(best.newlyCoveredCells()).isPositive();
+    }
+
+    @Test
+    void noCandidateIsEverInsideANoBuildZone() {
+        Random random = new Random(7);
+        for (int run = 0; run < 25; run++) {
+            // Random plan with 0-3 towers and 1-3 random zones
+            List<TowerSource> towers = new ArrayList<>();
+            for (int t = 0; t < random.nextInt(4); t++) {
+                towers.add(tower(TowerType.values()[t % 3], 8.44 + random.nextDouble() * 0.12,
+                        76.88 + random.nextDouble() * 0.12));
+            }
+            List<Area> zones = new ArrayList<>();
+            for (int z = 0; z <= random.nextInt(3); z++) {
+                double lat = 8.44 + random.nextDouble() * 0.08;
+                double lng = 76.88 + random.nextDouble() * 0.08;
+                zones.add(new Area(lat, lng, lat + 0.01 + random.nextDouble() * 0.03,
+                        lng + 0.01 + random.nextDouble() * 0.03));
+            }
+            Result result = engine.compute(AREA, towers);
+            boolean[] excluded = CoverageModel.excludedCells(result, zones);
+            var zone = detector.findLargest(result, AREA, excluded);
+            if (zone.isEmpty()) {
+                continue;
+            }
+
+            List<Candidate> candidates = suggester.evaluateAll(result, AREA, zone.get(), zones, excluded);
+
+            assertThat(candidates).as("run %d", run).allSatisfy(candidate -> assertThat(zones)
+                    .noneMatch(z -> z.contains(candidate.latitude(), candidate.longitude())));
+        }
+    }
+
+    @Test
+    void coveringCellsInsideANoBuildZoneEarnsNothing() {
+        Result empty = engine.compute(AREA, List.of());
+        // One zone over the whole area: every cell is excluded
+        List<Area> everywhere = List.of(AREA);
+        boolean[] excluded = CoverageModel.excludedCells(empty, everywhere);
+
+        int gain = engine.countNewlyCoveredCells(empty, AREA, tower(TowerType.FOUR_G_LTE, 8.50, 76.94), excluded);
+
+        assertThat(gain).isZero();
+        assertThat(detector.findLargest(empty, AREA, excluded)).isEmpty();
     }
 }

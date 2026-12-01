@@ -38,17 +38,31 @@ public class DeadZoneDetector {
 
     /** The largest dead zone, or empty if every cell is covered. Ties go to the zone found first. */
     public Optional<DeadZone> findLargest(Result result, Area area) {
-        return findAll(result, area).stream().findFirst();
+        return findLargest(result, area, new boolean[result.cells().size()]);
+    }
+
+    /** Like {@link #findLargest(Result, Area)}, ignoring cells marked as excluded (inside no-build zones). */
+    public Optional<DeadZone> findLargest(Result result, Area area, boolean[] excluded) {
+        return findAll(result, area, excluded).stream().findFirst();
     }
 
     /** All dead zones, largest first; zones of equal size keep the order in which the grid scan met them. */
     public List<DeadZone> findAll(Result result, Area area) {
+        return findAll(result, area, new boolean[result.cells().size()]);
+    }
+
+    /**
+     * Like {@link #findAll(Result, Area)}, but cells marked in {@code excluded} (e.g. inside no-build zones) never
+     * count as dead: they do not form zones and they split zones like covered cells do.
+     */
+    public List<DeadZone> findAll(Result result, Area area, boolean[] excluded) {
         int rows = result.rows();
         int columns = result.columns();
         List<Cell> cells = result.cells();
         double cellAreaKm2 = areaKm2(area) / cells.size();
 
-        boolean[] visited = new boolean[cells.size()];
+        // Excluded cells start as "visited", so BFS never enters or starts from them
+        boolean[] visited = excluded.clone();
         // Plain int array as the queue: each cell enters it at most once, so its size is the cell count
         int[] queue = new int[cells.size()];
         List<DeadZone> zones = new ArrayList<>();

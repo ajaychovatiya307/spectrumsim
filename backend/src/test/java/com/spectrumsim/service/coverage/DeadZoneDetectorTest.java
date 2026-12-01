@@ -149,6 +149,31 @@ class DeadZoneDetectorTest {
     }
 
     @Test
+    void excludedCellsAreNeitherDeadNorConnecting() {
+        // A dead band split by an excluded column (e.g. a no-build zone in the middle)
+        Result result = grid(
+                "#####",
+                "#####");
+        boolean[] excluded = new boolean[10];
+        excluded[2] = true; // row 0, column 2
+        excluded[7] = true; // row 1, column 2
+
+        List<DeadZone> zones = detector.findAll(result, areaOf(2, 5), excluded);
+
+        assertThat(zones).extracting(DeadZone::cellCount).containsExactly(4, 4);
+        assertThat(zones).allSatisfy(zone -> assertThat(zone.cells())
+                .noneMatch(cell -> columnOf(cell.longitude()) == 2));
+    }
+
+    @Test
+    void fullyExcludedDeadAreaHasNoDeadZone() {
+        Result result = grid("##", "##");
+        boolean[] excluded = {true, true, true, true};
+
+        assertThat(detector.findLargest(result, areaOf(2, 2), excluded)).isEmpty();
+    }
+
+    @Test
     @Timeout(2)
     void hugeZonesDoNotOverflowTheStack() {
         // 400 × 400 = 160 000 connected dead cells: a recursive flood fill would throw StackOverflowError
