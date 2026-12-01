@@ -19,6 +19,7 @@ import com.spectrumsim.exception.ForbiddenException;
 import com.spectrumsim.exception.InvalidRequestException;
 import com.spectrumsim.exception.ResourceNotFoundException;
 import com.spectrumsim.mapper.TowerMapper;
+import com.spectrumsim.repository.NoBuildZoneRepository;
 import com.spectrumsim.repository.TowerRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -39,6 +40,8 @@ class TowerServiceTest {
     @Mock
     private TowerRepository towerRepository;
     @Mock
+    private NoBuildZoneRepository zoneRepository;
+    @Mock
     private ProjectService projectService;
 
     private TowerService towerService;
@@ -46,7 +49,7 @@ class TowerServiceTest {
 
     @BeforeEach
     void setUp() {
-        towerService = new TowerService(towerRepository, projectService, new TowerMapper());
+        towerService = new TowerService(towerRepository, zoneRepository, projectService, new TowerMapper());
         User owner = new User("Owner", "owner@example.com", "hash", Role.USER);
         ReflectionTestUtils.setField(owner, "id", 1L);
         project = new Project(owner, "P", null, 8.4, 76.8, 8.6, 77.0);

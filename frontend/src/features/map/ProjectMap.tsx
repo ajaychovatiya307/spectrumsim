@@ -1,6 +1,6 @@
 import type { LatLngBoundsExpression, LeafletMouseEvent, Marker as LeafletMarker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import {
   MapContainer,
   Marker,
@@ -23,6 +23,10 @@ import NewTowerForm from '../towers/NewTowerForm'
 import TowerDetails from '../towers/TowerDetails'
 import { TOWER_STYLES, TOWER_TYPES, towerIcon } from '../towers/towerStyle'
 import type { Tower, TowerRequest, TowerTypeInfo } from '../towers/types'
+import { centerOf, clampToArea } from '../zones/geometry'
+import { DrawZoneHandler, NoBuildZoneLayer } from '../zones/NoBuildZoneLayer'
+import type { Bounds, NoBuildZone, NoBuildZoneRequest } from '../zones/types'
+import { NewZoneForm } from '../zones/ZoneForms'
 import { TILE_LAYER } from './mapConfig'
 import './ProjectMap.css'
 
@@ -44,6 +48,14 @@ interface ProjectMapProps {
   suggestion?: Suggestion | null
   onAcceptSuggestion?: () => Promise<void>
   onDismissSuggestion?: () => void
+  /** Rectangles where no tower may stand (grey hatched). */
+  zones?: NoBuildZone[]
+  /** True while the user drags a rectangle for a new no-build zone (map panning is off meanwhile). */
+  drawingZone?: boolean
+  onDrawingZoneChange?: (drawing: boolean) => void
+  onCreateZone?: (request: NoBuildZoneRequest) => Promise<void>
+  onRenameZone?: (zone: NoBuildZone, name: string) => Promise<void>
+  onDeleteZone?: (zone: NoBuildZone) => Promise<void>
 }
 
 export interface TowerSelection {
@@ -54,6 +66,9 @@ export interface TowerSelection {
 const MESSAGE_DURATION_MS = 4000
 /** Zoom level that shows a tower and its streets clearly. */
 const FOCUS_ZOOM = 14
+/** Leaflet fires a click right after the mouseup that ends a drawn rectangle; ignore it for this long. */
+const IGNORE_CLICK_AFTER_DRAW_MS = 300
+const noop = async () => {}
 
 function isInside(project: Project, lat: number, lng: number): boolean {
   return (
@@ -98,7 +113,8 @@ function FocusSelectedTower({
  * - click inside the dashed area → popup to add a tower,
  * - drag a marker → move the tower (snaps back if the move is not allowed),
  * - click a marker → details and delete,
- * - choose a tower in the side list → the map flies to it.
+ * - choose a tower in the side list → the map flies to it,
+ * - in drawing mode, drag a rectangle → a new no-build zone; click a zone → rename / delete.
  */
 export default function ProjectMap({
   project,
@@ -114,12 +130,21 @@ export default function ProjectMap({
   suggestion = null,
   onAcceptSuggestion = async () => {},
   onDismissSuggestion = () => {},
+  zones = [],
+  drawingZone = false,
+  onDrawingZoneChange = () => {},
+  onCreateZone = noop,
+  onRenameZone = noop,
+  onDeleteZone = noop,
 }: ProjectMapProps) {
   // Leaflet marker objects by tower id, so the list can open a tower's popup
   const markers = useRef(new Map<number, LeafletMarker>())
   const [draft, setDraft] = useState<{ lat: number; lng: number } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [showCoverage, setShowCoverage] = useState(true)
+  // A drawn rectangle waiting for a name
+  const [draftZone, setDraftZone] = useState<Bounds | null>(null)
+  const ignoreClicksUntil = useRef(0)
 
   // Hide the message after a few seconds
   useEffect(() => {
@@ -134,6 +159,7 @@ export default function ProjectMap({
   ]
 
   function handleMapClick(event: LeafletMouseEvent) {
+    if (drawingZone || Date.now() < ignoreClicksUntil.current) return
     const { lat, lng } = event.latlng
     if (!isInside(project, lat, lng)) {
       setDraft(null)
@@ -142,6 +168,22 @@ export default function ProjectMap({
     }
     setMessage(null)
     setDraft({ lat, lng })
+  }
+
+  // Stable, so the draw handler does not re-register its Esc listener on every render
+  const stopDrawing = useCallback(() => onDrawingZoneChange(false), [onDrawingZoneChange])
+
+  function handleZoneDrawn(drawn: Bounds) {
+    ignoreClicksUntil.current = Date.now() + IGNORE_CLICK_AFTER_DRAW_MS
+    stopDrawing()
+    // Zones must lie inside the project, so the part outside is cut off
+    const zone = clampToArea(drawn, project)
+    if (!zone) {
+      setMessage('Draw the no-build zone inside the dashed project area.')
+      return
+    }
+    setDraft(null)
+    setDraftZone(zone)
   }
 
   function handleDragEnd(tower: Tower, marker: LeafletMarker) {
@@ -181,7 +223,9 @@ export default function ProjectMap({
           interactive={false}
         />
         {coverage && showCoverage && <CoverageHeatmap coverage={coverage} />}
+        <NoBuildZoneLayer zones={zones} onRename={onRenameZone} onDelete={onDeleteZone} />
         <MapClickHandler onClick={handleMapClick} />
+        {drawingZone && <DrawZoneHandler onDrawn={handleZoneDrawn} onCancel={stopDrawing} />}
         <FocusSelectedTower selection={selection} towers={towers} markers={markers} />
 
         {towers.map((tower) => (
@@ -194,7 +238,8 @@ export default function ProjectMap({
               if (marker) markers.current.set(tower.id, marker)
               else markers.current.delete(tower.id)
             }}
-            draggable
+            // While drawing a zone, a press on a marker should not move the tower
+            draggable={!drawingZone}
             // Pan the map when a marker is dragged to the edge
             autoPan
             eventHandlers={{
@@ -231,6 +276,34 @@ export default function ProjectMap({
             />
           </Popup>
         )}
+        {draftZone && (
+          <>
+            <Rectangle
+              bounds={[
+                [draftZone.minLat, draftZone.minLng],
+                [draftZone.maxLat, draftZone.maxLng],
+              ]}
+              pathOptions={{ className: 'no-build-zone', color: '#475569', dashArray: '6 4' }}
+              interactive={false}
+            />
+            <Popup
+              position={centerOf(draftZone)}
+              minWidth={260}
+              // The click Leaflet fires right after the drag must not close it; Cancel or × does
+              closeOnClick={false}
+              eventHandlers={{ remove: () => setDraftZone(null) }}
+            >
+              <NewZoneForm
+                defaultName={`No-build zone ${zones.length + 1}`}
+                onSave={async (name) => {
+                  await onCreateZone({ name, ...draftZone })
+                  setDraftZone(null)
+                }}
+                onCancel={() => setDraftZone(null)}
+              />
+            </Popup>
+          </>
+        )}
         {suggestion?.tower && (
           <SuggestionLayer
             suggestion={suggestion}
@@ -252,6 +325,12 @@ export default function ProjectMap({
               {TOWER_STYLES[type].label}
             </div>
           ))}
+          {zones.length > 0 && (
+            <div className="project-map__legend-item">
+              <span className="zone-swatch" />
+              No-build zone
+            </div>
+          )}
         </aside>
         <CoverageLegend
           visible={showCoverage}
@@ -267,7 +346,13 @@ export default function ProjectMap({
         </div>
       )}
 
-      {message && (
+      {drawingZone && (
+        <div className="project-map__message" role="status">
+          Drag a rectangle on the map to mark a no-build zone · Esc to cancel
+        </div>
+      )}
+
+      {message && !drawingZone && (
         <div className="project-map__message" role="status">
           {message}
         </div>

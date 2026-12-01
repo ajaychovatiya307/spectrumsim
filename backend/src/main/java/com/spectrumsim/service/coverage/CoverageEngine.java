@@ -117,10 +117,18 @@ public class CoverageEngine {
      * See docs/auto-suggest.md, section 2.
      */
     public int countNewlyCoveredCells(Result baseline, Area area, TowerSource candidate) {
+        return countNewlyCoveredCells(baseline, area, candidate, new boolean[baseline.cells().size()]);
+    }
+
+    /** Like above, but cells marked in {@code excluded} (inside no-build zones) add no value when covered. */
+    public int countNewlyCoveredCells(Result baseline, Area area, TowerSource candidate, boolean[] excluded) {
         PreparedTower tower = PreparedTower.of(candidate, area);
         int newlyCovered = 0;
-        for (Cell cell : baseline.cells()) {
-            if (cell.level() != CoverageLevel.NONE
+        List<Cell> cells = baseline.cells();
+        for (int i = 0; i < cells.size(); i++) {
+            Cell cell = cells.get(i);
+            if (excluded[i]
+                    || cell.level() != CoverageLevel.NONE
                     || Math.abs(cell.latitude() - candidate.latitude()) > tower.rangeLatDegrees()
                     || Math.abs(cell.longitude() - candidate.longitude()) > tower.rangeLngDegrees()) {
                 continue;

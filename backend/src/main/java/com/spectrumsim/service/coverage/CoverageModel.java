@@ -1,5 +1,6 @@
 package com.spectrumsim.service.coverage;
 
+import com.spectrumsim.entity.NoBuildZone;
 import com.spectrumsim.entity.Project;
 import com.spectrumsim.entity.Tower;
 import java.util.List;
@@ -10,12 +11,43 @@ public final class CoverageModel {
     private CoverageModel() {
     }
 
-    /** The rectangular area to analyse. */
+    /** A rectangle: the area to analyse, or a no-build zone inside it. */
     public record Area(double minLat, double minLng, double maxLat, double maxLng) {
 
         public static Area of(Project project) {
             return new Area(project.getMinLat(), project.getMinLng(), project.getMaxLat(), project.getMaxLng());
         }
+
+        public static Area of(NoBuildZone zone) {
+            return new Area(zone.getMinLat(), zone.getMinLng(), zone.getMaxLat(), zone.getMaxLng());
+        }
+
+        /** True when the point lies inside the rectangle, edges included. */
+        public boolean contains(double latitude, double longitude) {
+            return latitude >= minLat && latitude <= maxLat && longitude >= minLng && longitude <= maxLng;
+        }
+    }
+
+    /**
+     * Marks the cells whose centre lies inside any of the given no-build zones. Such cells do not need a tower
+     * nearby (nobody plans coverage for the sea), so the suggestion ignores them: they are not dead zones and
+     * covering them adds no value. Index = cell index in {@code result.cells()}.
+     */
+    public static boolean[] excludedCells(Result result, List<Area> noBuildZones) {
+        boolean[] excluded = new boolean[result.cells().size()];
+        if (noBuildZones.isEmpty()) {
+            return excluded;
+        }
+        for (int i = 0; i < excluded.length; i++) {
+            Cell cell = result.cells().get(i);
+            for (Area zone : noBuildZones) {
+                if (zone.contains(cell.latitude(), cell.longitude())) {
+                    excluded[i] = true;
+                    break;
+                }
+            }
+        }
+        return excluded;
     }
 
     /** What the engine needs to know about a tower to compute its signal. */

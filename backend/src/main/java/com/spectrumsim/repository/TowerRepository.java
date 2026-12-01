@@ -27,6 +27,16 @@ public interface TowerRepository extends JpaRepository<Tower, Long> {
                           @Param("minLat") double minLat, @Param("minLng") double minLng,
                           @Param("maxLat") double maxLat, @Param("maxLng") double maxLng);
 
+    /** Number of towers inside the given rectangle, edges included (e.g. a planned no-build zone). */
+    @Query("""
+            select count(t) from Tower t
+            where t.project.id = :projectId
+              and t.latitude between :minLat and :maxLat and t.longitude between :minLng and :maxLng
+            """)
+    long countInsideArea(@Param("projectId") Long projectId,
+                         @Param("minLat") double minLat, @Param("minLng") double minLng,
+                         @Param("maxLat") double maxLat, @Param("maxLng") double maxLng);
+
     /** Tower count per project for a whole page of projects in ONE query (avoids one query per project). */
     @Query("select t.project.id as projectId, count(t) as towerCount from Tower t "
             + "where t.project.id in :projectIds group by t.project.id")

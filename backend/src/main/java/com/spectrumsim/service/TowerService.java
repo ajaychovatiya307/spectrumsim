@@ -10,6 +10,7 @@ import com.spectrumsim.entity.Tower.TowerSpec;
 import com.spectrumsim.exception.InvalidRequestException;
 import com.spectrumsim.exception.ResourceNotFoundException;
 import com.spectrumsim.mapper.TowerMapper;
+import com.spectrumsim.repository.NoBuildZoneRepository;
 import com.spectrumsim.repository.TowerRepository;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Towers of a project. Access follows the project: only its owner may read or change its towers.
- * Towers must lie inside the project area.
+ * Towers must lie inside the project area and outside its no-build zones.
  * Every change evicts the project's cached coverage, so the next coverage request recalculates it.
  */
 @Slf4j
@@ -33,11 +34,14 @@ public class TowerService {
     public static final int MAX_TOWERS_PER_PROJECT = 500;
 
     private final TowerRepository towerRepository;
+    private final NoBuildZoneRepository zoneRepository;
     private final ProjectService projectService;
     private final TowerMapper towerMapper;
 
-    public TowerService(TowerRepository towerRepository, ProjectService projectService, TowerMapper towerMapper) {
+    public TowerService(TowerRepository towerRepository, NoBuildZoneRepository zoneRepository,
+                        ProjectService projectService, TowerMapper towerMapper) {
         this.towerRepository = towerRepository;
+        this.zoneRepository = zoneRepository;
         this.projectService = projectService;
         this.towerMapper = towerMapper;
     }
@@ -63,6 +67,7 @@ public class TowerService {
         }
         TowerSpec spec = towerMapper.toSpec(request);
         requireInsideProject(project, spec);
+        requireOutsideNoBuildZones(projectId, spec);
         Tower saved = towerRepository.saveAndFlush(new Tower(project, spec));
         log.info("User id={} added tower id={} to project id={}", user.id(), saved.getId(), projectId);
         return towerMapper.toResponse(saved);
@@ -75,6 +80,7 @@ public class TowerService {
         Tower tower = findInProject(towerId, projectId);
         TowerSpec spec = towerMapper.toSpec(request);
         requireInsideProject(project, spec);
+        requireOutsideNoBuildZones(projectId, spec);
         tower.apply(spec);
         return towerMapper.toResponse(towerRepository.saveAndFlush(tower));
     }
@@ -91,6 +97,16 @@ public class TowerService {
     private Tower findInProject(Long towerId, Long projectId) {
         return towerRepository.findByIdAndProjectId(towerId, projectId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Tower", towerId));
+    }
+
+    private void requireOutsideNoBuildZones(Long projectId, TowerSpec spec) {
+        zoneRepository.findAllByProjectIdOrderByIdAsc(projectId).stream()
+                .filter(zone -> zone.contains(spec.latitude(), spec.longitude()))
+                .findFirst()
+                .ifPresent(zone -> {
+                    throw new InvalidRequestException("The tower is inside the no-build zone \"" + zone.getName()
+                            + "\". Choose a location outside it.");
+                });
     }
 
     private static void requireInsideProject(Project project, TowerSpec spec) {

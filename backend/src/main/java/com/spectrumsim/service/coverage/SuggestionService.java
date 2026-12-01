@@ -7,6 +7,7 @@ import com.spectrumsim.dto.TowerRequest;
 import com.spectrumsim.entity.Project;
 import com.spectrumsim.entity.TowerType;
 import com.spectrumsim.exception.InvalidRequestException;
+import com.spectrumsim.repository.NoBuildZoneRepository;
 import com.spectrumsim.repository.TowerRepository;
 import com.spectrumsim.service.ProjectService;
 import com.spectrumsim.service.TowerService;
@@ -26,26 +27,31 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Suggests the next tower for a project: finds the largest dead zone, then greedily picks the tower that
- * covers the most of it per rupee. See docs/auto-suggest.md. Does not change any data.
+ * covers the most of it per rupee. No-build zones are respected: no tower is ever suggested inside one, and
+ * the areas inside them are neither targeted nor rewarded. See docs/auto-suggest.md. Does not change any data.
  */
 @Slf4j
 @Service
 public class SuggestionService {
 
     static final String NO_DEAD_ZONE = "No dead zones: the whole project area already has coverage.";
+    static final String NO_DEAD_ZONE_OUTSIDE_NO_BUILD =
+            "No dead zones outside the no-build zones: every buildable area already has coverage.";
     static final String NO_IMPROVEMENT = "No single tower can add coverage to the largest dead zone.";
 
     private final ProjectService projectService;
     private final TowerRepository towerRepository;
+    private final NoBuildZoneRepository zoneRepository;
     private final CoverageEngine coverageEngine;
     private final DeadZoneDetector deadZoneDetector;
     private final TowerSuggester towerSuggester;
 
     public SuggestionService(ProjectService projectService, TowerRepository towerRepository,
-                             CoverageEngine coverageEngine, DeadZoneDetector deadZoneDetector,
-                             TowerSuggester towerSuggester) {
+                             NoBuildZoneRepository zoneRepository, CoverageEngine coverageEngine,
+                             DeadZoneDetector deadZoneDetector, TowerSuggester towerSuggester) {
         this.projectService = projectService;
         this.towerRepository = towerRepository;
+        this.zoneRepository = zoneRepository;
         this.coverageEngine = coverageEngine;
         this.deadZoneDetector = deadZoneDetector;
         this.towerSuggester = towerSuggester;
@@ -63,13 +69,18 @@ public class SuggestionService {
         }
 
         Area area = Area.of(project);
+        List<Area> noBuildZones = zoneRepository.findAllByProjectIdOrderByIdAsc(projectId).stream()
+                .map(Area::of).toList();
         Result before = coverageEngine.compute(area, towers);
-        Optional<DeadZone> zone = deadZoneDetector.findLargest(before, area);
+        // Cells inside no-build zones (e.g. the sea) are not gaps to fill
+        boolean[] excluded = CoverageModel.excludedCells(before, noBuildZones);
+        Optional<DeadZone> zone = deadZoneDetector.findLargest(before, area, excluded);
         if (zone.isEmpty()) {
-            return notFound(NO_DEAD_ZONE, before, null, 0, start);
+            String reason = before.deadZoneCells() > 0 ? NO_DEAD_ZONE_OUTSIDE_NO_BUILD : NO_DEAD_ZONE;
+            return notFound(reason, before, null, 0, start);
         }
 
-        Suggestion suggestion = towerSuggester.suggest(before, area, zone.get());
+        Suggestion suggestion = towerSuggester.suggest(before, area, zone.get(), noBuildZones, excluded);
         if (suggestion.best().isEmpty()) {
             return notFound(NO_IMPROVEMENT, before, zone.get(), suggestion.evaluated(), start);
         }

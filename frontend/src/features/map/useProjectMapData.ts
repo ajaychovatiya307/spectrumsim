@@ -4,15 +4,23 @@ import { fetchProject } from '../projects/projectsApi'
 import type { Project } from '../projects/types'
 import { fetchTowerTypes, fetchTowers } from '../towers/towersApi'
 import type { Tower, TowerTypeInfo } from '../towers/types'
+import type { NoBuildZone } from '../zones/types'
+import { fetchZones } from '../zones/zonesApi'
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; error: ApiError }
-  | { status: 'ready'; project: Project; towers: Tower[]; towerTypes: TowerTypeInfo[] }
+  | {
+      status: 'ready'
+      project: Project
+      towers: Tower[]
+      towerTypes: TowerTypeInfo[]
+      zones: NoBuildZone[]
+    }
 
 /**
- * Loads a project, its towers and the tower types in parallel. `setTowers` lets the page update the list after a
- * change without reloading everything.
+ * Loads a project, its towers, its no-build zones and the tower types in parallel. `setTowers` and `setZones` let
+ * the page update a list after a change without reloading everything.
  */
 export function useProjectMapData(projectId: number) {
   const [state, setState] = useState<State>({ status: 'loading' })
@@ -20,9 +28,14 @@ export function useProjectMapData(projectId: number) {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchProject(projectId), fetchTowers(projectId), fetchTowerTypes()])
-      .then(([project, towers, towerTypes]) => {
-        if (!cancelled) setState({ status: 'ready', project, towers, towerTypes })
+    Promise.all([
+      fetchProject(projectId),
+      fetchTowers(projectId),
+      fetchTowerTypes(),
+      fetchZones(projectId),
+    ])
+      .then(([project, towers, towerTypes, zones]) => {
+        if (!cancelled) setState({ status: 'ready', project, towers, towerTypes, zones })
       })
       .catch((error: unknown) => {
         if (!cancelled) setState({ status: 'error', error: toApiError(error) })
@@ -43,5 +56,11 @@ export function useProjectMapData(projectId: number) {
     )
   }, [])
 
-  return { state, reload, setTowers }
+  const setZones = useCallback((update: (zones: NoBuildZone[]) => NoBuildZone[]) => {
+    setState((current) =>
+      current.status === 'ready' ? { ...current, zones: update(current.zones) } : current,
+    )
+  }, [])
+
+  return { state, reload, setTowers, setZones }
 }

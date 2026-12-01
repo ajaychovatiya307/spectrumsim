@@ -5,6 +5,7 @@ import com.spectrumsim.dto.AuthenticatedUser;
 import com.spectrumsim.dto.PageResponse;
 import com.spectrumsim.dto.ProjectRequest;
 import com.spectrumsim.dto.ProjectResponse;
+import com.spectrumsim.entity.NoBuildZone;
 import com.spectrumsim.entity.Project;
 import com.spectrumsim.entity.Tower;
 import com.spectrumsim.entity.Tower.TowerSpec;
@@ -12,6 +13,7 @@ import com.spectrumsim.exception.ForbiddenException;
 import com.spectrumsim.exception.InvalidRequestException;
 import com.spectrumsim.exception.ResourceNotFoundException;
 import com.spectrumsim.mapper.ProjectMapper;
+import com.spectrumsim.repository.NoBuildZoneRepository;
 import com.spectrumsim.repository.ProjectRepository;
 import com.spectrumsim.repository.TowerRepository;
 import com.spectrumsim.repository.TowerRepository.ProjectTowerCount;
@@ -40,13 +42,16 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final TowerRepository towerRepository;
+    private final NoBuildZoneRepository zoneRepository;
     private final ProjectMapper projectMapper;
 
     public ProjectService(ProjectRepository projectRepository, UserRepository userRepository,
-                          TowerRepository towerRepository, ProjectMapper projectMapper) {
+                          TowerRepository towerRepository, NoBuildZoneRepository zoneRepository,
+                          ProjectMapper projectMapper) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.towerRepository = towerRepository;
+        this.zoneRepository = zoneRepository;
         this.projectMapper = projectMapper;
     }
 
@@ -89,6 +94,12 @@ public class ProjectService {
             throw new InvalidRequestException(towersOutside + " tower(s) would be outside the new project area. "
                     + "Move or delete them first.");
         }
+        long zonesOutside = zoneRepository.countOutsideArea(projectId,
+                request.minLat(), request.minLng(), request.maxLat(), request.maxLng());
+        if (zonesOutside > 0) {
+            throw new InvalidRequestException(zonesOutside + " no-build zone(s) would stick out of the new project "
+                    + "area. Resize or delete them first.");
+        }
         project.update(request.name().trim(), normalizeDescription(request.description()),
                 request.minLat(), request.minLng(), request.maxLat(), request.maxLng());
         return withTowerCount(projectRepository.saveAndFlush(project));
@@ -102,7 +113,7 @@ public class ProjectService {
     }
 
     /**
-     * Copies a project and all its towers into a new project of the same user, named "… – Plan B" (or the next
+     * Copies a project with all its towers and no-build zones into a new project of the same user, named "… – Plan B" (or the next
      * free letter), so a planner can try an alternative without touching the original.
      */
     @Transactional
@@ -119,8 +130,13 @@ public class ProjectService {
                         tower.getTransmitPowerDbm(), tower.getRangeKm(), tower.getCost())))
                 .toList();
         towerRepository.saveAll(towers);
-        log.info("User id={} duplicated project id={} as id={} with {} towers", user.id(), projectId, copy.getId(),
-                towers.size());
+        List<NoBuildZone> zones = zoneRepository.findAllByProjectIdOrderByIdAsc(projectId).stream()
+                .map(zone -> new NoBuildZone(copy, zone.getName(), zone.getMinLat(), zone.getMinLng(),
+                        zone.getMaxLat(), zone.getMaxLng()))
+                .toList();
+        zoneRepository.saveAll(zones);
+        log.info("User id={} duplicated project id={} as id={} with {} towers and {} no-build zones", user.id(),
+                projectId, copy.getId(), towers.size(), zones.size());
         return projectMapper.toResponse(copy, towers.size());
     }
 

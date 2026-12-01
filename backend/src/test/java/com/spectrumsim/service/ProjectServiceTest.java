@@ -20,6 +20,7 @@ import com.spectrumsim.exception.ForbiddenException;
 import com.spectrumsim.exception.ResourceNotFoundException;
 import com.spectrumsim.mapper.ProjectMapper;
 import com.spectrumsim.exception.InvalidRequestException;
+import com.spectrumsim.repository.NoBuildZoneRepository;
 import com.spectrumsim.repository.ProjectRepository;
 import com.spectrumsim.repository.TowerRepository;
 import com.spectrumsim.repository.TowerRepository.ProjectTowerCount;
@@ -51,12 +52,14 @@ class ProjectServiceTest {
     private UserRepository userRepository;
     @Mock
     private TowerRepository towerRepository;
+    @Mock
+    private NoBuildZoneRepository zoneRepository;
 
     private ProjectService projectService;
 
     @BeforeEach
     void setUp() {
-        projectService = new ProjectService(projectRepository, userRepository, towerRepository, new ProjectMapper());
+        projectService = new ProjectService(projectRepository, userRepository, towerRepository, zoneRepository, new ProjectMapper());
     }
 
     private static User user(long id) {

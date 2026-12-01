@@ -131,7 +131,7 @@ Trying every cell of the project with every type would be thousands of full reca
 2. **A 5 × 5 grid of points over the zone's bounding box**, stretched by 20 % on each side ("in and around" the zone), so a tower at the edge can also cover neighbouring dead cells.
 3. **About 24 dead cells spread evenly through the zone**, so oddly shaped zones are sampled too.
 
-Positions outside the project area are dropped. That gives about 50 positions × 3 types ≈ **150 candidates**.
+Positions outside the project area, or inside a [no-build zone](#3-no-build-zones-keeping-suggestions-out-of-the-sea), are dropped. That gives about 50 positions × 3 types ≈ **150 candidates**.
 
 **Fast evaluation:** each candidate is scored *incrementally*. Only cells within the candidate's range are checked, and each one compares the candidate's signal with that cell's current best signal from the coverage grid. There is no need to recompute the whole grid 150 times. Only the winner gets a full recalculation, for the exact "coverage after" figure.
 
@@ -145,11 +145,12 @@ A **greedy algorithm** makes the best choice for *this* step only and never revi
 
 ### Limits to know
 
-- **The model does not know land from water.** The sea inside a coastal project, a lake or a forest reserve is simply "dead zone", so the biggest gap can be in the water and the suggestion can land there. (This happens with the default Trivandrum area, which includes part of the Arabian Sea.) Suggestions are proposals for a planner to review, never automatic decisions. Real tools fix this with land-use and terrain data, or by letting planners draw "no-build" zones that are left out of the dead-zone search and the candidate positions.
+- **The model does not know land from water by itself.** Without help, the sea inside a coastal project, a lake or a forest reserve is simply "dead zone", so the biggest gap can be in the water and the suggestion can land there. The planner tells the model with **no-build zones** (section 3). Real tools also use land-use and terrain data; this project keeps it to rectangles a planner draws.
+- Suggestions are proposals for a planner to review, never automatic decisions.
 - Only coverage counts. Capacity (how many users a tower serves), interference and site availability are not modelled.
 - Greedy plans one tower at a time (see "Why greedy?" above).
 
-### What the API returns
+### What the API returns (suggest)
 
 `POST /api/v1/projects/{id}/suggest` does **not** create a tower. It returns a proposal:
 
@@ -160,3 +161,50 @@ A **greedy algorithm** makes the best choice for *this* step only and never revi
 - how many candidates were evaluated and how long it took
 
 If there are no dead zones, or no candidate improves coverage, the response says so instead of suggesting a useless tower. In the app, **Accept** creates the tower through the normal tower API, and **Dismiss** discards the proposal.
+
+---
+
+## 3. No-build zones: keeping suggestions out of the sea
+
+### The problem
+
+A coastal project such as Trivandrum includes part of the Arabian Sea. To the coverage grid, sea cells are just NONE cells, and a large empty sea is often the **biggest dead zone**. Without any extra rule, "Suggest tower" happily proposes a tower in the water, or right on the beach so that its circle covers as much sea as possible.
+
+### What a no-build zone is
+
+A **rectangle inside the project** (name + south, west, north, east bounds) where no tower may stand: the sea, a lake, an airport, a forest reserve. A project can have up to 50. In the app, **Draw no-build zone** turns the next drag on the map into a rectangle (the part outside the project is cut off); zones are shown as grey hatched areas, and clicking one lets you rename or delete it.
+
+API: `GET / POST /api/v1/projects/{id}/no-build-zones`, `PUT / DELETE …/no-build-zones/{zoneId}` (owner only, like towers).
+
+### Rule 1: no tower inside a zone, ever
+
+- Creating or moving a tower to a point inside a zone (the border counts as inside) is refused with *"The tower is inside the no-build zone "Arabian Sea". Choose a location outside it."* On the map, a tower dragged into a zone snaps back with that message.
+- The other way round, a zone cannot be drawn over existing towers (*"1 tower(s) stand inside this no-build zone. Move or delete them first."*), and a project cannot be shrunk so that a zone sticks out of it.
+- So "no tower inside a zone" is always true in the database, not just in the UI.
+
+### Rule 2: the suggestion ignores the zones' cells completely
+
+Simply dropping candidate positions inside zones is **not enough**. The sea would still be the biggest dead zone, and the algorithm would put the tower on the beach to cover as much water as possible. So zone cells are taken out of all three steps:
+
+| Step | Without zones | With zones |
+|---|---|---|
+| BFS dead-zone search | sea cells are dead → the sea is the biggest zone | cells inside a zone are marked **visited before BFS starts**, so they never join a dead zone; a zone can also split a dead area in two |
+| Candidate positions | any point in the project | points inside a zone are dropped |
+| Score (newly covered cells ÷ cost) | covering sea cells counts | covering a zone cell earns **nothing** |
+
+In code this is one boolean mask over the grid (`CoverageModel.excludedCells`): `true` for every cell whose centre lies in a zone. The detector and the scorer both skip those cells.
+
+**Small example.** In the 6 × 6 grid from section 1, mark columns 4–5 as a zone (the sea). Zone B lies completely in it, so it disappears; the largest remaining dead zone is A (4 cells), and that is where the next tower goes.
+
+If every dead cell is inside a zone, the answer is *"No dead zones outside the no-build zones: every buildable area already has coverage."*
+
+### What does not change
+
+- The **coverage %** still counts every cell of the project, sea included: the map shows the honest signal picture. Zones only decide where towers may go and what is worth covering.
+- Zones do not affect the coverage cache, because they do not change any signal value.
+- Duplicating a project copies its zones; deleting a project deletes them.
+
+### Demo tip
+
+For a coastal area such as Trivandrum, first draw a zone over the water west of the coastline (e.g. "Arabian Sea"). From then on every suggestion lands on land.
+
